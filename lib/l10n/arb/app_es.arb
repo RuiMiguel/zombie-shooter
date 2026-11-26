@@ -1,7 +1,7 @@
 {
     "@@locale": "es",
-    "counterAppBarTitle": "Contador",
-    "@counterAppBarTitle": {
-        "description": "Texto mostrado en la AppBar de la página del contador"
+    "appTitle": "Tirador de Zombis",
+    "@appTitle": {
+        "description": "Título del juego, mostrado en la pantalla de inicio provisional"
     }
 }

@@ -1,5 +1,4 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:zombie_shooter/counter/counter.dart';
 import 'package:zombie_shooter/l10n/l10n.dart';
 
 class App extends StatelessWidget {
@@ -8,15 +7,17 @@ class App extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      theme: ThemeData(
-        appBarTheme: AppBarTheme(
-          backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-        ),
-        useMaterial3: true,
-      ),
+      theme: ThemeData(useMaterial3: true),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      home: const CounterPage(),
+      home: const Scaffold(body: Center(child: _Placeholder())),
     );
   }
+}
+
+class _Placeholder extends StatelessWidget {
+  const new();
+
+  @override
+  Widget build(BuildContext context) => Text(context.l10n.appTitle);
 }

@@ -9,6 +9,7 @@ analyzer:
     - ios/**
     - web/**
     - windows/**
+    - linux/**
     - macos/**
 linter:
   rules:

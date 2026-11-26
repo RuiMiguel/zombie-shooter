@@ -1,7 +1,7 @@
 {
     "@@locale": "en",
-    "counterAppBarTitle": "Counter",
-    "@counterAppBarTitle": {
-        "description": "Text shown in the AppBar of the Counter Page"
+    "appTitle": "Zombie Shooter",
+    "@appTitle": {
+        "description": "Title of the game, shown in the placeholder home screen"
     }
 }

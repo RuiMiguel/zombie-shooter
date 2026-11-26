@@ -76,7 +76,7 @@ lib/
 
 ### Phase 1: Platform and dependency setup
 
-- **Status:** Not started
+- **Status:** Done
 - **Scope:** Add `linux/`, enable Flutter GPU on all native runners, add `flutter_scene` and `vector_math`, exclude `linux/**` from analysis, remove the counter feature, and keep the app compiling with a placeholder home.
 - **Files touched:** `pubspec.yaml`, `analysis_options.yaml`, `linux/**`, `macos/Runner/Info.plist`, `ios/Runner/Info.plist`, `android/app/src/main/AndroidManifest.xml`, `windows/runner/main.cpp`, `lib/app/view/app.dart`, `test/app/view/app_test.dart`; delete `lib/counter/**`, `test/counter/**`.
 - **Acceptance criteria:** `flutter pub get` resolves; web build compiles with the dependency (settles the shader build-hook risk early); counter and its tests are gone; analyzer clean.
