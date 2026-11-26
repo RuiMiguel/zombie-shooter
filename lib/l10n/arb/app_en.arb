@@ -3,5 +3,9 @@
     "appTitle": "Zombie Shooter",
     "@appTitle": {
         "description": "Title of the game, shown in the placeholder home screen"
+    },
+    "gpuUnavailableMessage": "The 3D engine could not start. Flutter GPU may be unavailable on this device.",
+    "@gpuUnavailableMessage": {
+        "description": "Shown when the 3D engine fails to start"
     }
 }

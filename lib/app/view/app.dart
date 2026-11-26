@@ -1,8 +1,14 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:zombie_shooter/game/view/game_page.dart';
+import 'package:zombie_shooter/game/view/game_view.dart';
+import 'package:zombie_shooter/game/view/scene_factory.dart';
 import 'package:zombie_shooter/l10n/l10n.dart';
 
 class App extends StatelessWidget {
-  const new({super.key});
+  /// [sceneBuilder] defaults to the real 3D scene; tests pass a fake.
+  const new({super.key, this.sceneBuilder = buildGameScene});
+
+  final SceneWidgetBuilder sceneBuilder;
 
   @override
   Widget build(BuildContext context) {
@@ -10,14 +16,7 @@ class App extends StatelessWidget {
       theme: ThemeData(useMaterial3: true),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      home: const Scaffold(body: Center(child: _Placeholder())),
+      home: GamePage(sceneBuilder: sceneBuilder),
     );
   }
-}
-
-class _Placeholder extends StatelessWidget {
-  const new();
-
-  @override
-  Widget build(BuildContext context) => Text(context.l10n.appTitle);
 }

@@ -84,7 +84,7 @@ lib/
 
 ### Phase 2: Spinning cube (milestone 1)
 
-- **Status:** Not started
+- **Status:** Done
 - **Scope:** `GamePage` (provides `GameCubit` stub) and `GameView` showing a spinning `CuboidGeometry` with `UnlitMaterial` in a `SceneView` (`Scene`, `Node`, `Mesh`, camera, `Component.update`, `Scene.initializeStaticResources`). Scene-building widget injected as a constructor parameter; `scene_factory.dart` holds the real one. Localized GPU-unavailable fallback via `errorBuilder`. Update `pumpApp` and `app_test.dart`. Gate cube spin on `disableAnimations`.
 - **Files touched:** `lib/game/view/{game_page,game_view,scene_factory,spinning_cube}.dart`, `lib/game/cubit/*.dart`, `lib/app/view/app.dart`, `lib/l10n/arb/app_{en,es}.arb`, `test/helpers/pump_app.dart`, `test/game/view/*_test.dart`
 - **Acceptance criteria:** The cube spins on macOS and web; the fallback renders when the fake scene builder throws; l10n keys exist in en and es.
