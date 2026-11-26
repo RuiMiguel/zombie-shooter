@@ -1,0 +1,40 @@
+import 'package:flutter_scene/scene.dart';
+import 'package:vector_math/vector_math.dart';
+
+/// Side length of the square ground plane, in world units (1 unit = 1 meter).
+const arenaSize = 30.0;
+
+/// How high above the ground the camera hovers.
+///
+/// With a 45 degree vertical field of view, 30 units up shows about 25 units
+/// of ground top to bottom, and more from side to side on a wide screen.
+const arenaCameraHeight = 30.0;
+
+/// The top-down camera.
+///
+/// A camera needs three things: where it is (`position`), what it looks at
+/// (`target`), and which way is "up" on screen (`up`). The default `up` is +Y,
+/// but a camera looking straight down the Y axis has +Y parallel to its view
+/// direction, so "up on screen" is undefined and the view degenerates. We
+/// choose `up = +Z` instead. Measured on screen, flutter_scene then puts +Z at
+/// the top and +X on the right, so a world position `(x, z)` maps naturally to
+/// screen right and up. (With `up = -Z` the view is rotated 180 degrees and +X
+/// lands on the left.)
+PerspectiveCamera buildArenaCamera() {
+  return PerspectiveCamera(
+    position: Vector3(0, arenaCameraHeight, 0),
+    target: Vector3.zero(),
+    up: Vector3(0, 0, 1),
+  );
+}
+
+/// The sun: one [DirectionalLight].
+///
+/// A directional light has a direction but no position, like the sun: every
+/// surface receives parallel rays. `direction` is the way the light travels,
+/// here mostly downward and slightly toward +X and +Z, so the side of each
+/// shape facing -X and -Z stays darker. Shadows are off (`castsShadow` is
+/// false by default); they add cost and are not needed here.
+DirectionalLight buildArenaLight() {
+  return DirectionalLight(direction: Vector3(0.4, -1, 0.3), intensity: 3);
+}

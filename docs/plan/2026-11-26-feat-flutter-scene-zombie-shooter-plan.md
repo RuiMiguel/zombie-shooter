@@ -92,7 +92,7 @@ lib/
 
 ### Phase 3: Lighting and materials (milestone 2)
 
-- **Status:** Not started
+- **Status:** Done
 - **Scope:** Ground `PlaneGeometry`; lit cuboid, sphere and capsule with `PhysicallyBasedMaterial` (`metallicFactor = 0`) beside an `UnlitMaterial` shape; `DirectionalLight` without shadows; top-down `PerspectiveCamera(up: Vector3(0, 0, -1))` built inline in `arena.dart`. Comments name each concept for the learner.
 - **Files touched:** `lib/game/view/arena.dart`, `lib/game/view/game_view.dart`
 - **Acceptance criteria:** Top-down view of a lit arena; lit and unlit shapes visibly differ; camera looks straight down with the intended screen orientation.
