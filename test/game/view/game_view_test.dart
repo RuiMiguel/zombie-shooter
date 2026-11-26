@@ -1,5 +1,8 @@
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zombie_shooter/game/simulation/frame_clock.dart';
+import 'package:zombie_shooter/game/simulation/player.dart';
 import 'package:zombie_shooter/game/view/game_view.dart';
 import 'package:zombie_shooter/game/view/gpu_unavailable_view.dart';
 
@@ -7,10 +10,21 @@ import '../../helpers/helpers.dart';
 
 void main() {
   group('GameView', () {
-    testWidgets('renders the injected scene widget', (tester) async {
-      await tester.pumpApp(
-        GameView(sceneBuilder: (context, onError) => const Text('fake scene')),
+    late SceneBindings bindings;
+
+    Future<void> pumpGame(WidgetTester tester) {
+      return tester.pumpApp(
+        GameView(
+          sceneBuilder: (context, b) {
+            bindings = b;
+            return const Text('fake scene');
+          },
+        ),
       );
+    }
+
+    testWidgets('renders the injected scene widget', (tester) async {
+      await pumpGame(tester);
       expect(find.text('fake scene'), findsOneWidget);
       expect(find.byType(GpuUnavailableView), findsNothing);
     });
@@ -20,12 +34,71 @@ void main() {
     ) async {
       await tester.pumpApp(
         GameView(
-          sceneBuilder: (context, onError) =>
-              onError(context, StateError('no gpu')),
+          sceneBuilder: (context, b) =>
+              b.onError(context, StateError('no gpu')),
         ),
       );
       expect(find.byType(GpuUnavailableView), findsOneWidget);
       expect(find.textContaining('3D engine could not start'), findsOneWidget);
+    });
+
+    testWidgets('does not move the player without input', (tester) async {
+      await pumpGame(tester);
+      bindings.onTick(0.1);
+      expect(bindings.simulation.player.x, 0);
+      expect(bindings.simulation.player.z, 0);
+    });
+
+    testWidgets('moves the player right while D is held', (tester) async {
+      await pumpGame(tester);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.keyD);
+      bindings.onTick(0.1);
+      expect(bindings.simulation.player.x, closeTo(Player.speed * 0.1, 1e-9));
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.keyD);
+      bindings.onTick(0.1);
+      expect(bindings.simulation.player.x, closeTo(Player.speed * 0.1, 1e-9));
+    });
+
+    testWidgets('moves the player up the screen (+Z) while W is held', (
+      tester,
+    ) async {
+      await pumpGame(tester);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.keyW);
+      bindings.onTick(0.1);
+      expect(bindings.simulation.player.z, closeTo(Player.speed * 0.1, 1e-9));
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.keyW);
+    });
+
+    testWidgets('clamps a huge frame delta to the clock maximum', (
+      tester,
+    ) async {
+      await pumpGame(tester);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.keyD);
+      bindings.onTick(5);
+      expect(
+        bindings.simulation.player.x,
+        closeTo(Player.speed * FrameClock.maxStep, 1e-9),
+      );
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.keyD);
+    });
+
+    testWidgets('ignores a zero delta', (tester) async {
+      await pumpGame(tester);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.keyD);
+      bindings.onTick(0);
+      expect(bindings.simulation.player.x, 0);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.keyD);
+    });
+
+    testWidgets('moves the player with a touch stick', (tester) async {
+      await pumpGame(tester);
+      final gesture = await tester.startGesture(const Offset(200, 300));
+      await gesture.moveBy(const Offset(56, 0)); // full push to the right
+      bindings.onTick(0.1);
+      expect(bindings.simulation.player.x, closeTo(Player.speed * 0.1, 1e-9));
+      await gesture.up();
+      bindings.onTick(0.1);
+      expect(bindings.simulation.player.x, closeTo(Player.speed * 0.1, 1e-9));
     });
   });
 }

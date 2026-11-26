@@ -1,4 +1,5 @@
 // coverage:ignore-file
+// ignore_for_file: avoid_redundant_argument_values
 // This is the only file that builds a real `SceneView`, which needs a GPU and
 // cannot run under `flutter test`.
 import 'dart:async';
@@ -6,28 +7,30 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_scene/scene.dart';
 import 'package:vector_math/vector_math.dart';
+import 'package:zombie_shooter/game/simulation/player.dart';
+import 'package:zombie_shooter/game/simulation/simulation.dart';
 import 'package:zombie_shooter/game/view/arena.dart';
+import 'package:zombie_shooter/game/view/entity_nodes.dart';
 import 'package:zombie_shooter/game/view/game_view.dart';
-import 'package:zombie_shooter/game/view/spinning_cube.dart';
 
-/// The real [SceneWidgetBuilder]: a [SceneView] showing a lit arena.
-Widget buildGameScene(BuildContext context, GpuErrorBuilder onError) {
-  return _ArenaScene(onError: onError);
+/// The real [SceneWidgetBuilder]: a [SceneView] showing the arena and player.
+Widget buildGameScene(BuildContext context, SceneBindings bindings) {
+  return _GameScene(bindings: bindings);
 }
 
-class _ArenaScene extends StatefulWidget {
-  const new({required this.onError});
+class _GameScene extends StatefulWidget {
+  const new({required this.bindings});
 
-  final GpuErrorBuilder onError;
+  final SceneBindings bindings;
 
   @override
-  State<_ArenaScene> createState() => _ArenaSceneState();
+  State<_GameScene> createState() => _GameSceneState();
 }
 
-class _ArenaSceneState extends State<_ArenaScene> {
-  final _spin = SpinningCube();
+class _GameSceneState extends State<_GameScene> {
   final PerspectiveCamera _camera = buildArenaCamera();
   Scene? _scene;
+  Node? _playerNode;
   Object? _error;
 
   @override
@@ -42,48 +45,23 @@ class _ArenaSceneState extends State<_ArenaScene> {
       // Geometry and materials use the engine's shader bundle, so wait for the
       // shared static resources before creating them.
       await Scene.initializeStaticResources();
+      final player = _shape(
+        CapsuleGeometry(radius: Player.radius, height: playerCapsuleHeight),
+        _lit(Vector4(0.2, 0.4, 0.9, 1)),
+      );
       scene
         // A scene can hold one light directly. It lights every lit material.
         ..directionalLight = buildArenaLight()
         ..add(_ground())
-        // Three lit shapes (PhysicallyBasedMaterial) and, on the right, one
-        // unlit sphere with the same color as the lit sphere for comparison.
-        ..add(
-          _shape(
-            CuboidGeometry(Vector3(2, 2, 2)),
-            _lit(Vector4(0.85, 0.2, 0.2, 1)),
-            Vector3(-6, 1, 0),
-          )..addComponent(_spin),
-        )
-        ..add(
-          _shape(
-            SphereGeometry(radius: 1),
-            _lit(Vector4(0.2, 0.4, 0.9, 1)),
-            Vector3(-2, 1, 0),
-          ),
-        )
-        ..add(
-          _shape(
-            // Total height is `height + 2 * radius`, so this stands 3.2 tall.
-            CapsuleGeometry(radius: 0.8, height: 1.6),
-            _lit(Vector4(0.95, 0.8, 0.2, 1)),
-            Vector3(2, 1.6, 4),
-          ),
-        )
-        ..add(
-          _shape(
-            SphereGeometry(radius: 1),
-            // Unlit: a flat color, ignoring the light. Compare it to the blue
-            // lit sphere, which shades from bright to dark across its surface.
-            UnlitMaterial()..baseColorFactor = Vector4(0.2, 0.4, 0.9, 1),
-            Vector3(6, 1, 0),
-          ),
-        );
+        ..add(player);
       if (!mounted) {
         scene.dispose();
         return;
       }
-      setState(() => _scene = scene);
+      setState(() {
+        _scene = scene;
+        _playerNode = player;
+      });
     } on Object catch (error) {
       if (mounted) setState(() => _error = error);
     }
@@ -101,10 +79,9 @@ class _ArenaSceneState extends State<_ArenaScene> {
       ..roughnessFactor = 0.6;
   }
 
-  /// A node at [position] that draws [geometry] with [material].
-  Node _shape(Geometry geometry, Material material, Vector3 position) {
-    // Assign through the setter: the `position` getter returns a copy.
-    return Node(mesh: Mesh(geometry, material))..position = position;
+  /// A node that draws [geometry] with [material].
+  Node _shape(Geometry geometry, Material material) {
+    return Node(mesh: Mesh(geometry, material));
   }
 
   /// The ground: a flat [PlaneGeometry] lying in the XZ plane at y = 0.
@@ -112,8 +89,17 @@ class _ArenaSceneState extends State<_ArenaScene> {
     return _shape(
       PlaneGeometry(width: arenaSize, depth: arenaSize),
       _lit(Vector4(0.25, 0.3, 0.25, 1)),
-      Vector3.zero(),
     );
+  }
+
+  /// Called by the engine once per frame, before it draws.
+  void _onTick(Duration elapsed, double deltaSeconds) {
+    // 1. Advance the game rules. 2. Copy the new state onto the scene nodes.
+    widget.bindings.onTick(deltaSeconds);
+    final node = _playerNode;
+    if (node != null) {
+      syncPlayerNode(node, widget.bindings.simulation.player);
+    }
   }
 
   @override
@@ -125,17 +111,16 @@ class _ArenaSceneState extends State<_ArenaScene> {
   @override
   Widget build(BuildContext context) {
     final error = _error;
-    if (error != null) return widget.onError(context, error);
+    if (error != null) return widget.bindings.onError(context, error);
     final scene = _scene;
     if (scene == null) return const SizedBox.expand();
-
-    // Respect the OS "reduce motion" setting by not running the spin component.
-    _spin.enabled = !MediaQuery.disableAnimationsOf(context);
 
     return SceneView(
       scene,
       camera: _camera,
-      errorBuilder: (context, error, retry) => widget.onError(context, error),
+      onTick: _onTick,
+      errorBuilder: (context, error, retry) =>
+          widget.bindings.onError(context, error),
     );
   }
 }

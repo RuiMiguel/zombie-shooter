@@ -1,9 +1,6 @@
 import 'package:flutter_scene/scene.dart';
 import 'package:vector_math/vector_math.dart';
 
-/// Side length of the square ground plane, in world units (1 unit = 1 meter).
-const arenaSize = 30.0;
-
 /// How high above the ground the camera hovers.
 ///
 /// With a 45 degree vertical field of view, 30 units up shows about 25 units

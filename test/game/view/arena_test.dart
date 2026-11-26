@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vector_math/vector_math.dart';
+import 'package:zombie_shooter/game/simulation/simulation.dart';
 import 'package:zombie_shooter/game/view/arena.dart';
 
 void main() {

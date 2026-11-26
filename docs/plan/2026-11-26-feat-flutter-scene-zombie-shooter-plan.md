@@ -100,7 +100,7 @@ lib/
 
 ### Phase 4: Player movement (milestone 3)
 
-- **Status:** Not started
+- **Status:** Done
 - **Scope:** Pure-Dart `Player`, `FrameClock`, `InputSnapshot` and `Simulation.step` with arena clamp and normalized diagonals; keyboard input (cleared on focus loss); hand-rolled `VirtualStick` (a `Listener`, shown for touch pointer kind); node sync in `SceneView.onTick` delegating to `FrameClock`.
 - **Files touched:** `lib/game/simulation/{simulation,player,frame_clock,input_snapshot}.dart`, `lib/game/input/{keyboard_input,virtual_stick}.dart`, `lib/game/view/{game_view,entity_nodes}.dart`, `test/game/simulation/*_test.dart`, `test/game/input/*_test.dart`
 - **Acceptance criteria:** Player moves with WASD and the stick, stops at arena edges, moves at equal speed diagonally; `FrameClock` skips `dt <= 0`, clamps to 0.1 s and drops the first frame after resume (unit tested); stuck keys clear on focus loss.

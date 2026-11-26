@@ -7,7 +7,7 @@ void main() {
   group('App', () {
     testWidgets('renders GamePage with the injected scene', (tester) async {
       await tester.pumpWidget(
-        App(sceneBuilder: (context, onError) => const Text('fake scene')),
+        App(sceneBuilder: (context, bindings) => const Text('fake scene')),
       );
       expect(find.byType(GamePage), findsOneWidget);
       expect(find.text('fake scene'), findsOneWidget);

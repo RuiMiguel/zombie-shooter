@@ -11,7 +11,7 @@ void main() {
   group('GamePage', () {
     testWidgets('provides a GameCubit to its GameView', (tester) async {
       await tester.pumpApp(
-        GamePage(sceneBuilder: (context, onError) => const Text('fake scene')),
+        GamePage(sceneBuilder: (context, bindings) => const Text('fake scene')),
       );
       final context = tester.element(find.byType(GameView));
       expect(context.read<GameCubit>().state.status, GameStatus.menu);
