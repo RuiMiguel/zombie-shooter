@@ -8,6 +8,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_scene/scene.dart';
 import 'package:vector_math/vector_math.dart';
 import 'package:zombie_shooter/game/simulation/player.dart';
+import 'package:zombie_shooter/game/simulation/projectile.dart';
 import 'package:zombie_shooter/game/simulation/simulation.dart';
 import 'package:zombie_shooter/game/view/arena.dart';
 import 'package:zombie_shooter/game/view/entity_nodes.dart';
@@ -31,6 +32,7 @@ class _GameSceneState extends State<_GameScene> {
   final PerspectiveCamera _camera = buildArenaCamera();
   Scene? _scene;
   Node? _playerNode;
+  ProjectileNodes? _projectileNodes;
   Object? _error;
 
   @override
@@ -49,6 +51,17 @@ class _GameSceneState extends State<_GameScene> {
         CapsuleGeometry(radius: Player.radius, height: playerCapsuleHeight),
         _lit(Vector4(0.2, 0.4, 0.9, 1)),
       );
+      // One mesh shared by every bullet node: geometry and material are GPU
+      // resources, so they are created once, not per shot.
+      final bulletMesh = Mesh(
+        SphereGeometry(radius: Projectile.radius),
+        UnlitMaterial()..baseColorFactor = Vector4(1, 0.9, 0.3, 1),
+      );
+      final projectileNodes = ProjectileNodes(
+        create: () => Node(mesh: bulletMesh),
+        onAdd: scene.add,
+        onRemove: scene.remove,
+      );
       scene
         // A scene can hold one light directly. It lights every lit material.
         ..directionalLight = buildArenaLight()
@@ -61,6 +74,7 @@ class _GameSceneState extends State<_GameScene> {
       setState(() {
         _scene = scene;
         _playerNode = player;
+        _projectileNodes = projectileNodes;
       });
     } on Object catch (error) {
       if (mounted) setState(() => _error = error);
@@ -96,10 +110,10 @@ class _GameSceneState extends State<_GameScene> {
   void _onTick(Duration elapsed, double deltaSeconds) {
     // 1. Advance the game rules. 2. Copy the new state onto the scene nodes.
     widget.bindings.onTick(deltaSeconds);
+    final simulation = widget.bindings.simulation;
     final node = _playerNode;
-    if (node != null) {
-      syncPlayerNode(node, widget.bindings.simulation.player);
-    }
+    if (node != null) syncPlayerNode(node, simulation.player);
+    _projectileNodes?.sync(simulation.projectiles);
   }
 
   @override

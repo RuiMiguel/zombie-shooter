@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vector_math/vector_math.dart';
@@ -25,6 +26,35 @@ void main() {
       final visibleGround =
           2 * arenaCameraHeight * math.tan(camera.fovRadiansY / 2);
       expect(visibleGround, greaterThan(arenaSize * 0.75));
+    });
+  });
+
+  group('screenToGround', () {
+    const size = Size(800, 600);
+    final camera = buildArenaCamera();
+
+    test('maps the screen center to the world origin', () {
+      final point = screenToGround(camera, const Offset(400, 300), size);
+      expect(point!.x, closeTo(0, 1e-6));
+      expect(point.z, closeTo(0, 1e-6));
+    });
+
+    test('maps the right of the screen to +X', () {
+      final point = screenToGround(camera, const Offset(600, 300), size);
+      expect(point!.x, greaterThan(1));
+      expect(point.z, closeTo(0, 1e-6));
+    });
+
+    test('maps the top of the screen to +Z', () {
+      final point = screenToGround(camera, const Offset(400, 100), size);
+      expect(point!.z, greaterThan(1));
+      expect(point.x, closeTo(0, 1e-6));
+    });
+
+    test('maps the left and bottom to -X and -Z', () {
+      final point = screenToGround(camera, const Offset(200, 500), size);
+      expect(point!.x, lessThan(-1));
+      expect(point.z, lessThan(-1));
     });
   });
 

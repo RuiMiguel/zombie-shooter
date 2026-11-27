@@ -1,5 +1,8 @@
+import 'dart:ui';
+
 import 'package:flutter_scene/scene.dart';
 import 'package:vector_math/vector_math.dart';
+import 'package:zombie_shooter/game/simulation/aiming.dart';
 
 /// How high above the ground the camera hovers.
 ///
@@ -34,4 +37,17 @@ PerspectiveCamera buildArenaCamera() {
 /// false by default); they add cost and are not needed here.
 DirectionalLight buildArenaLight() {
   return DirectionalLight(direction: Vector3(0.4, -1, 0.3), intensity: 3);
+}
+
+/// The ground point under a screen position, or null if the view does not
+/// reach the ground there.
+///
+/// This is how a mouse pointer becomes a place in the world:
+///
+/// 1. `camera.screenPointToRay` "unprojects" the pixel into a world ray that
+///    leaves the camera through it. It needs the size of the view the scene is
+///    drawn into, to know where the pixel sits between the screen edges.
+/// 2. [groundHit] (pure Dart) intersects that ray with the ground plane.
+GroundPoint? screenToGround(Camera camera, Offset point, Size viewSize) {
+  return groundHit(camera.screenPointToRay(point, viewSize));
 }

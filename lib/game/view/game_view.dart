@@ -1,10 +1,13 @@
+import 'package:flutter_scene/scene.dart' show PerspectiveCamera;
 // Flutter's physics library also has a `Simulation`; ours is the game's.
 import 'package:material_ui/material_ui.dart' hide Simulation;
 import 'package:zombie_shooter/game/input/keyboard_input.dart';
+import 'package:zombie_shooter/game/input/pointer_aim.dart';
 import 'package:zombie_shooter/game/input/virtual_stick.dart';
 import 'package:zombie_shooter/game/simulation/frame_clock.dart';
 import 'package:zombie_shooter/game/simulation/input_snapshot.dart';
 import 'package:zombie_shooter/game/simulation/simulation.dart';
+import 'package:zombie_shooter/game/view/arena.dart';
 import 'package:zombie_shooter/game/view/gpu_unavailable_view.dart';
 
 /// Builds the widget shown when the 3D engine fails to start.
@@ -54,38 +57,64 @@ class _GameViewState extends State<GameView> {
   final _clock = FrameClock();
   final _keyboard = KeyboardMovement();
   final _stick = StickMovement();
+  final _aim = PointerAim();
+  final PerspectiveCamera _camera = buildArenaCamera();
+  Size _viewSize = Size.zero;
 
   void _onTick(double deltaSeconds) {
     final step = _clock.advance(deltaSeconds);
     if (step == 0) return;
-    // Keyboard and stick both contribute. The simulation limits the total.
-    _simulation.step(
-      step,
-      InputSnapshot(
-        moveX: _keyboard.x + _stick.x,
-        moveZ: _keyboard.z + _stick.z,
-      ),
+    _simulation.step(step, _readInput());
+  }
+
+  /// Combines every device into one [InputSnapshot].
+  InputSnapshot _readInput() {
+    // A held mouse button fires at the pointer. A touch (the stick is down)
+    // fires automatically at the nearest zombie. Which one applies is decided
+    // by the pointer events themselves, so there is no "input mode" to track.
+    final mouseFiring = _aim.isFiring;
+    final pointer = _aim.position;
+    final aim = mouseFiring && pointer != null && !_viewSize.isEmpty
+        ? screenToGround(_camera, pointer, _viewSize)
+        : null;
+    return InputSnapshot(
+      // Keyboard and stick both contribute. The simulation limits the total.
+      moveX: _keyboard.x + _stick.x,
+      moveZ: _keyboard.z + _stick.z,
+      firing: mouseFiring || _stick.isActive,
+      autoAim: !mouseFiring && _stick.isActive,
+      aim: aim,
     );
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: KeyboardInput(
-        movement: _keyboard,
-        child: VirtualStick(
-          stick: _stick,
-          child: SizedBox.expand(
-            child: widget.sceneBuilder(
-              context,
-              SceneBindings(
-                simulation: _simulation,
-                onTick: _onTick,
-                onError: (context, error) => const GpuUnavailableView(),
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          // The scene fills this space; aiming needs its size to turn a mouse
+          // position into a ray.
+          _viewSize = constraints.biggest;
+          return KeyboardInput(
+            movement: _keyboard,
+            child: PointerAimInput(
+              aim: _aim,
+              child: VirtualStick(
+                stick: _stick,
+                child: SizedBox.expand(
+                  child: widget.sceneBuilder(
+                    context,
+                    SceneBindings(
+                      simulation: _simulation,
+                      onTick: _onTick,
+                      onError: (context, error) => const GpuUnavailableView(),
+                    ),
+                  ),
+                ),
               ),
             ),
-          ),
-        ),
+          );
+        },
       ),
     );
   }

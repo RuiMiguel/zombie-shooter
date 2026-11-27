@@ -108,7 +108,7 @@ lib/
 
 ### Phase 5: Shooting (milestone 4)
 
-- **Status:** Not started
+- **Status:** Done
 - **Scope:** `Projectile` (speed, lifetime, arena bounds); fire cooldown; `aiming.dart` with pure-Dart `groundHit(ray)` plus `Camera.screenPointToRay` (view size from `LayoutBuilder`) and nearest-target auto-aim; one node added and removed per projectile.
 - **Files touched:** `lib/game/simulation/{projectile,aiming,simulation}.dart`, `lib/game/view/{game_view,entity_nodes}.dart`, `test/game/simulation/{projectile,aiming}_test.dart`
 - **Acceptance criteria:** Holding the primary button fires toward the pointer at the cooldown rate; projectiles expire by lifetime and at arena edge; `groundHit` returns null for rays parallel to or pointing away from the plane; auto-aim picks the nearest target with deterministic tie-breaking and fires nothing when none is in range.

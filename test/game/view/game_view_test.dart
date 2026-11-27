@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -99,6 +100,42 @@ void main() {
       await gesture.up();
       bindings.onTick(0.1);
       expect(bindings.simulation.player.x, closeTo(Player.speed * 0.1, 1e-9));
+    });
+
+    testWidgets('fires at the mouse pointer while the button is held', (
+      tester,
+    ) async {
+      await pumpGame(tester);
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: Offset.zero);
+      addTearDown(mouse.removePointer);
+      // Right of the screen center is +X on the ground.
+      await mouse.down(const Offset(600, 300));
+      bindings.onTick(0.1);
+      final shot = bindings.simulation.projectiles.single;
+      expect(shot.velocityX, greaterThan(0));
+      expect(shot.velocityZ.abs(), lessThan(1e-6));
+      await mouse.up();
+    });
+
+    testWidgets('does not fire without the mouse button', (tester) async {
+      await pumpGame(tester);
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: const Offset(600, 300));
+      addTearDown(mouse.removePointer);
+      await mouse.moveTo(const Offset(650, 300));
+      bindings.onTick(0.1);
+      expect(bindings.simulation.projectiles, isEmpty);
+    });
+
+    testWidgets('a touch auto-aims, and with no zombies fires nothing', (
+      tester,
+    ) async {
+      await pumpGame(tester);
+      final touch = await tester.startGesture(const Offset(200, 300));
+      bindings.onTick(0.1);
+      expect(bindings.simulation.projectiles, isEmpty);
+      await touch.up();
     });
   });
 }
