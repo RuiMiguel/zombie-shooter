@@ -2,6 +2,7 @@ import 'package:flutter_scene/scene.dart';
 import 'package:vector_math/vector_math.dart';
 import 'package:zombie_shooter/game/simulation/player.dart';
 import 'package:zombie_shooter/game/simulation/projectile.dart';
+import 'package:zombie_shooter/game/simulation/zombie.dart';
 
 /// Length of the straight middle of the player's capsule body. The total
 /// height is this plus twice [Player.radius].
@@ -25,39 +26,61 @@ void syncProjectileNode(Node node, Projectile projectile) {
   node.position = Vector3(projectile.x, projectileHeight, projectile.z);
 }
 
-/// Keeps one scene node per live projectile.
+/// Copies a zombie's simulation position onto its scene [node]. Like the
+/// player, a zombie is a capsule standing on the ground.
+void syncZombieNode(Node node, Zombie zombie) {
+  const centerY = playerCapsuleHeight / 2 + Zombie.radius;
+  node.position = Vector3(zombie.x, centerY, zombie.z);
+}
+
+/// One scene node per live projectile.
+typedef ProjectileNodes = EntityNodes<Projectile>;
+
+/// One scene node per live zombie.
+typedef ZombieNodes = EntityNodes<Zombie>;
+
+/// Keeps one scene node per live entity of type [T].
 ///
-/// Projectiles come and go while the game runs. Each frame [sync] adds a node
-/// for every new projectile and removes the node of every projectile the
-/// simulation dropped. Adding and removing is delegated to [onAdd] and
-/// [onRemove] (the real scene's `add` and `remove`), and [create] builds the
-/// node, so this logic needs no GPU and can be tested on its own.
-class ProjectileNodes {
-  new({required this.create, required this.onAdd, required this.onRemove});
+/// Entities (bullets, zombies) come and go while the game runs. Each frame
+/// [sync] adds a node for every new entity and removes the node of every entity
+/// the simulation dropped. Adding and removing is delegated to [onAdd] and
+/// [onRemove] (the real scene's `add` and `remove`), [create] builds the node
+/// and [place] positions it, so this logic needs no GPU and can be tested on
+/// its own.
+class EntityNodes<T extends Object> {
+  new({
+    required this.create,
+    required this.onAdd,
+    required this.onRemove,
+    required this.place,
+  });
+
+  /// Positions a node from the entity's simulation state.
+  final void Function(Node node, T entity) place;
 
   final Node Function() create;
   final void Function(Node node) onAdd;
   final void Function(Node node) onRemove;
 
-  final Map<Projectile, Node> _nodes = {};
+  final Map<T, Node> _nodes = {};
 
-  /// Number of projectile nodes currently in the scene.
+  /// Number of nodes currently in the scene.
   int get length => _nodes.length;
 
-  void sync(Iterable<Projectile> live) {
+  void sync(Iterable<T> live) {
     final liveSet = live.toSet();
     _nodes.keys
-        .where((projectile) => !liveSet.contains(projectile))
+        .where((entity) => !liveSet.contains(entity))
         .toList()
-        .forEach((projectile) => onRemove(_nodes.remove(projectile)!));
+        .forEach((entity) => onRemove(_nodes.remove(entity)!));
 
-    for (final projectile in live) {
-      final node = _nodes.putIfAbsent(projectile, () {
+    for (final entity in live) {
+      final node = _nodes.putIfAbsent(entity, () {
         final created = create();
         onAdd(created);
         return created;
       });
-      syncProjectileNode(node, projectile);
+      place(node, entity);
     }
   }
 }

@@ -5,6 +5,9 @@ import 'package:zombie_shooter/game/simulation/aiming.dart';
 import 'package:zombie_shooter/game/simulation/input_snapshot.dart';
 import 'package:zombie_shooter/game/simulation/player.dart';
 import 'package:zombie_shooter/game/simulation/projectile.dart';
+import 'package:zombie_shooter/game/simulation/simulation_event.dart';
+import 'package:zombie_shooter/game/simulation/spawner.dart';
+import 'package:zombie_shooter/game/simulation/zombie.dart';
 
 /// Side length of the square arena, in world units (1 unit = 1 meter).
 const arenaSize = 30.0;
@@ -15,12 +18,22 @@ const arenaSize = 30.0;
 /// tested without a GPU. The view layer calls [step] once per frame and copies
 /// the resulting positions onto scene nodes.
 class Simulation {
-  /// `autoAimTargets` lists where auto-aim may shoot (the zombies). It is a
-  /// callback so the simulation always reads the current positions.
-  new({Player? player, this._autoAimTargets = _noTargets})
-    : player = player ?? Player();
+  /// `spawner` adds zombies over time; without one the world only holds the
+  /// `zombies` given here. `onEvent` hears about kills, hits and death.
+  new({
+    Player? player,
+    this._spawner,
+    Iterable<Zombie> zombies = const [],
+    this.onEvent,
+  }) : player = player ?? Player() {
+    _zombies.addAll(zombies);
+  }
 
-  static Iterable<GroundPoint> _noTargets() => const [];
+  /// Seconds the player cannot be hurt again after a hit.
+  static const invulnerability = 0.5;
+
+  /// Health lost per zombie touch.
+  static const contactDamage = 10;
 
   /// Seconds between shots.
   static const fireCooldown = 0.25;
@@ -29,21 +42,91 @@ class Simulation {
   static const autoAimRange = 15.0;
 
   final Player player;
-  final Iterable<GroundPoint> Function() _autoAimTargets;
+  final Spawner? _spawner;
+  final void Function(SimulationEvent event)? onEvent;
 
   final List<Projectile> _projectiles = [];
   late final List<Projectile> projectiles = UnmodifiableListView(_projectiles);
 
+  final List<Zombie> _zombies = [];
+  late final List<Zombie> zombies = UnmodifiableListView(_zombies);
+
   double _cooldown = 0;
+  double _invulnerable = 0;
+
+  /// True once the player has died. [step] does nothing after that.
+  bool get isOver => player.health <= 0;
 
   /// How far from the arena center the player's center may go.
   static const double _limit = arenaSize / 2 - Player.radius;
 
   /// Advances the world by [dt] seconds using [input].
   void step(double dt, InputSnapshot input) {
+    if (isOver) return;
+    _invulnerable = math.max(0, _invulnerable - dt);
     _movePlayer(dt, input);
     _advanceProjectiles(dt);
     _fire(dt, input);
+    _moveZombies(dt);
+    _spawn(dt);
+    // Kills come first, so a zombie shot this tick cannot also hurt the player.
+    _hitZombies();
+    _hurtPlayer();
+  }
+
+  void _moveZombies(double dt) {
+    for (final zombie in _zombies) {
+      zombie.chase(player.x, player.z, dt);
+    }
+  }
+
+  void _spawn(double dt) {
+    final zombie = _spawner?.update(
+      dt,
+      playerX: player.x,
+      playerZ: player.z,
+      alive: _zombies.length,
+    );
+    if (zombie != null) _zombies.add(zombie);
+  }
+
+  /// Each projectile kills at most one zombie: the nearest one it overlaps.
+  void _hitZombies() {
+    const reach = Zombie.radius + Projectile.radius;
+    for (final projectile in _projectiles.toList()) {
+      Zombie? nearest;
+      var nearestSquared = reach * reach;
+      for (final zombie in _zombies) {
+        final dx = zombie.x - projectile.x;
+        final dz = zombie.z - projectile.z;
+        final squared = dx * dx + dz * dz;
+        if (squared <= nearestSquared) {
+          nearest = zombie;
+          nearestSquared = squared;
+        }
+      }
+      if (nearest == null) continue;
+      _zombies.remove(nearest);
+      _projectiles.remove(projectile);
+      onEvent?.call(const ZombieKilled(Zombie.points));
+    }
+  }
+
+  /// One hit per invulnerability window, however many zombies touch at once.
+  void _hurtPlayer() {
+    if (_invulnerable > 0) return;
+    const reach = Zombie.radius + Player.radius;
+    final touched = _zombies.any((zombie) {
+      final dx = zombie.x - player.x;
+      final dz = zombie.z - player.z;
+      return dx * dx + dz * dz <= reach * reach;
+    });
+    if (!touched) return;
+
+    player.health = math.max(0, player.health - contactDamage);
+    _invulnerable = invulnerability;
+    onEvent?.call(PlayerHit(player.health));
+    if (isOver) onEvent?.call(const PlayerDied());
   }
 
   void _advanceProjectiles(double dt) {
@@ -59,7 +142,11 @@ class Simulation {
 
     final from = (x: player.x, z: player.z);
     final target = input.autoAim
-        ? nearestTarget(from, _autoAimTargets(), range: autoAimRange)
+        ? nearestTarget(
+            from,
+            _zombies.map((zombie) => (x: zombie.x, z: zombie.z)),
+            range: autoAimRange,
+          )
         : input.aim;
     if (target == null) return;
 

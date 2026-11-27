@@ -10,6 +10,7 @@ import 'package:vector_math/vector_math.dart';
 import 'package:zombie_shooter/game/simulation/player.dart';
 import 'package:zombie_shooter/game/simulation/projectile.dart';
 import 'package:zombie_shooter/game/simulation/simulation.dart';
+import 'package:zombie_shooter/game/simulation/zombie.dart';
 import 'package:zombie_shooter/game/view/arena.dart';
 import 'package:zombie_shooter/game/view/entity_nodes.dart';
 import 'package:zombie_shooter/game/view/game_view.dart';
@@ -33,6 +34,7 @@ class _GameSceneState extends State<_GameScene> {
   Scene? _scene;
   Node? _playerNode;
   ProjectileNodes? _projectileNodes;
+  ZombieNodes? _zombieNodes;
   Object? _error;
 
   @override
@@ -61,6 +63,18 @@ class _GameSceneState extends State<_GameScene> {
         create: () => Node(mesh: bulletMesh),
         onAdd: scene.add,
         onRemove: scene.remove,
+        place: syncProjectileNode,
+      );
+      // Same idea for zombies: one shared red capsule mesh, one node each.
+      final zombieMesh = Mesh(
+        CapsuleGeometry(radius: Zombie.radius, height: playerCapsuleHeight),
+        _lit(Vector4(0.8, 0.2, 0.2, 1)),
+      );
+      final zombieNodes = ZombieNodes(
+        create: () => Node(mesh: zombieMesh),
+        onAdd: scene.add,
+        onRemove: scene.remove,
+        place: syncZombieNode,
       );
       scene
         // A scene can hold one light directly. It lights every lit material.
@@ -75,6 +89,7 @@ class _GameSceneState extends State<_GameScene> {
         _scene = scene;
         _playerNode = player;
         _projectileNodes = projectileNodes;
+        _zombieNodes = zombieNodes;
       });
     } on Object catch (error) {
       if (mounted) setState(() => _error = error);
@@ -114,6 +129,7 @@ class _GameSceneState extends State<_GameScene> {
     final node = _playerNode;
     if (node != null) syncPlayerNode(node, simulation.player);
     _projectileNodes?.sync(simulation.projectiles);
+    _zombieNodes?.sync(simulation.zombies);
   }
 
   @override

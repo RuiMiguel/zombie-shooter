@@ -5,6 +5,9 @@ import 'package:zombie_shooter/game/simulation/input_snapshot.dart';
 import 'package:zombie_shooter/game/simulation/player.dart';
 import 'package:zombie_shooter/game/simulation/projectile.dart';
 import 'package:zombie_shooter/game/simulation/simulation.dart';
+import 'package:zombie_shooter/game/simulation/simulation_event.dart';
+import 'package:zombie_shooter/game/simulation/spawner.dart';
+import 'package:zombie_shooter/game/simulation/zombie.dart';
 
 void main() {
   group('Simulation', () {
@@ -160,7 +163,7 @@ void main() {
 
     test('auto-aim fires at the nearest target in range', () {
       final simulation = Simulation(
-        autoAimTargets: () => const [(x: 0.0, z: 8.0), (x: 5.0, z: 0.0)],
+        zombies: [Zombie(x: 0, z: 8), Zombie(x: 5, z: 0)],
       )..step(0.1, const InputSnapshot(firing: true, autoAim: true));
       final shot = simulation.projectiles.single;
       expect(shot.velocityX, closeTo(Projectile.speed, 1e-9));
@@ -168,9 +171,8 @@ void main() {
     });
 
     test('auto-aim fires nothing when no target is in range', () {
-      final simulation = Simulation(
-        autoAimTargets: () => const [(x: 50.0, z: 0.0)],
-      )..step(0.1, const InputSnapshot(firing: true, autoAim: true));
+      final simulation = Simulation(zombies: [Zombie(x: 50, z: 0)])
+        ..step(0.1, const InputSnapshot(firing: true, autoAim: true));
       expect(simulation.projectiles, isEmpty);
     });
 
@@ -181,16 +183,113 @@ void main() {
     });
 
     test('auto-aim ignores the aim point', () {
-      final simulation =
-          Simulation(autoAimTargets: () => const [(x: 0.0, z: 5.0)])..step(
-            0.1,
-            const InputSnapshot(
-              firing: true,
-              autoAim: true,
-              aim: (x: 10.0, z: 0.0),
-            ),
-          );
+      final simulation = Simulation(zombies: [Zombie(x: 0, z: 5)])
+        ..step(
+          0.1,
+          const InputSnapshot(
+            firing: true,
+            autoAim: true,
+            aim: (x: 10.0, z: 0.0),
+          ),
+        );
       expect(simulation.projectiles.single.velocityZ, closeTo(20, 1e-9));
+    });
+  });
+
+  group('Simulation zombies', () {
+    late List<SimulationEvent> events;
+
+    setUp(() {
+      events = [];
+    });
+
+    Simulation world(List<Zombie> zombies, {Spawner? spawner}) =>
+        Simulation(zombies: zombies, spawner: spawner, onEvent: events.add);
+
+    test('zombies chase the player', () {
+      final simulation = world([Zombie(x: 10, z: 0)])
+        ..step(1, InputSnapshot.idle);
+      expect(simulation.zombies.single.x, closeTo(10 - Zombie.speed, 1e-9));
+    });
+
+    test('spawns zombies through the spawner', () {
+      final simulation = world(
+        [],
+        spawner: Spawner(arenaSize: arenaSize, random: math.Random(3)),
+      )..step(Spawner.interval, InputSnapshot.idle);
+      expect(simulation.zombies, hasLength(1));
+    });
+
+    test('a projectile kills a zombie and is consumed', () {
+      final simulation = world([Zombie(x: 3, z: 0)])
+        ..step(0.1, const InputSnapshot(firing: true, aim: (x: 5.0, z: 0.0)))
+        ..step(0.1, InputSnapshot.idle);
+      expect(simulation.zombies, isEmpty);
+      expect(simulation.projectiles, isEmpty);
+      expect(events.single, isA<ZombieKilled>());
+      expect((events.single as ZombieKilled).points, Zombie.points);
+    });
+
+    test('a projectile kills only the nearest zombie it overlaps', () {
+      final simulation = world([Zombie(x: 0.4, z: 0), Zombie(x: -0.4, z: 0.1)])
+        // Fired at the player's feet with both zombies in reach.
+        ..step(0.01, const InputSnapshot(firing: true, aim: (x: 1.0, z: 0.0)));
+      expect(events.whereType<ZombieKilled>(), hasLength(1));
+      expect(simulation.zombies, hasLength(1));
+    });
+
+    test('a zombie touching the player hurts them once per window', () {
+      final simulation = world([Zombie(x: 0.5, z: 0), Zombie(x: -0.5, z: 0)])
+        ..step(0.01, InputSnapshot.idle);
+      expect(
+        simulation.player.health,
+        Player.maxHealth - Simulation.contactDamage,
+      );
+      expect(events.whereType<PlayerHit>(), hasLength(1));
+      expect((events.single as PlayerHit).remainingHealth, 90);
+    });
+
+    test('hits again after the invulnerability window', () {
+      final simulation = world([Zombie(x: 0.5, z: 0)])
+        ..step(0.01, InputSnapshot.idle)
+        ..step(Simulation.invulnerability - 0.1, InputSnapshot.idle);
+      expect(events.whereType<PlayerHit>(), hasLength(1));
+      simulation.step(0.2, InputSnapshot.idle);
+      expect(events.whereType<PlayerHit>(), hasLength(2));
+    });
+
+    test('a zombie shot this tick does not hurt the player', () {
+      // The zombie touches the player, and the new bullet starts on top of it.
+      world([Zombie(x: 0.6, z: 0)])
+          .step(0.01, const InputSnapshot(firing: true, aim: (x: 1.0, z: 0.0)));
+      expect(events.whereType<ZombieKilled>(), hasLength(1));
+      expect(events.whereType<PlayerHit>(), isEmpty);
+    });
+
+    test('PlayerDied fires once and stepping then stops', () {
+      final simulation = world([Zombie(x: 0.5, z: 0)]);
+      for (var i = 0; i < 40; i++) {
+        simulation.step(Simulation.invulnerability + 0.01, InputSnapshot.idle);
+      }
+      expect(simulation.isOver, isTrue);
+      expect(simulation.player.health, 0);
+      expect(events.whereType<PlayerDied>(), hasLength(1));
+      expect(events.last, isA<PlayerDied>());
+      expect(
+        events.whereType<PlayerHit>(),
+        hasLength(Player.maxHealth ~/ Simulation.contactDamage),
+      );
+
+      final before = simulation.zombies.single.x;
+      simulation.step(1, const InputSnapshot(moveX: 1));
+      expect(simulation.zombies.single.x, before);
+      expect(simulation.player.x, 0);
+    });
+
+    test('works without an event listener', () {
+      final simulation = Simulation(zombies: [Zombie(x: 0.5, z: 0)])
+        ..step(0.01, InputSnapshot.idle);
+      expect(simulation.player.health, 90);
     });
   });
 }

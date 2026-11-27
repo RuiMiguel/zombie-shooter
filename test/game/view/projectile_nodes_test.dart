@@ -32,6 +32,7 @@ void main() {
         create: Node.new,
         onAdd: added.add,
         onRemove: removed.add,
+        place: syncProjectileNode,
       );
     });
 

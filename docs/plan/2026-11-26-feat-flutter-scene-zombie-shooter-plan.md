@@ -116,7 +116,7 @@ lib/
 
 ### Phase 6: Zombies, spawning and collisions (milestone 5)
 
-- **Status:** Not started
+- **Status:** Done
 - **Scope:** `Zombie` chasing the player; fixed-interval `Spawner` (arena-edge ring, minimum 8 units from the player, cap 50, injectable seeded `Random`); circle collisions for projectile–zombie and zombie–player inside `simulation.dart`; same-tick ordering rules; `SimulationEvent`s.
 - **Files touched:** `lib/game/simulation/{zombie,spawner,simulation}.dart`, `lib/game/view/entity_nodes.dart`, `test/game/simulation/{zombie,spawner,simulation}_test.dart`
 - **Acceptance criteria:** Zombies never spawn within 8 units of the player or beyond the cap; a projectile kills at most one zombie; two zombies reaching the player in one tick yield one `PlayerHit` per invulnerability window; `PlayerDied` fires exactly once and stepping then stops.

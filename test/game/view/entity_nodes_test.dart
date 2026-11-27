@@ -1,6 +1,7 @@
 import 'package:flutter_scene/scene.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zombie_shooter/game/simulation/player.dart';
+import 'package:zombie_shooter/game/simulation/zombie.dart';
 import 'package:zombie_shooter/game/view/entity_nodes.dart';
 
 void main() {
@@ -24,6 +25,39 @@ void main() {
       syncPlayerNode(node, player);
       expect(node.position.x, 5);
       expect(node.position.z, 6);
+    });
+  });
+
+  group('syncZombieNode', () {
+    test('stands the zombie on the ground at its position', () {
+      final node = Node();
+      syncZombieNode(node, Zombie(x: -2, z: 7));
+      final position = node.position;
+      expect(position.x, -2);
+      expect(position.z, 7);
+      expect(position.y, playerCapsuleHeight / 2 + Zombie.radius);
+    });
+  });
+
+  group('ZombieNodes', () {
+    test('adds, moves and removes one node per zombie', () {
+      final added = <Node>[];
+      final removed = <Node>[];
+      final nodes = ZombieNodes(
+        create: Node.new,
+        onAdd: added.add,
+        onRemove: removed.add,
+        place: syncZombieNode,
+      );
+      final a = Zombie(x: 1, z: 1);
+      final b = Zombie(x: 2, z: 2);
+      nodes.sync([a, b]);
+      expect(added, hasLength(2));
+      a.x = 5;
+      nodes.sync([a]);
+      expect(removed, hasLength(1));
+      expect(added.first.position.x, 5);
+      expect(nodes.length, 1);
     });
   });
 }

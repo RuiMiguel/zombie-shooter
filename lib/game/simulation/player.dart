@@ -9,6 +9,12 @@ class Player {
   /// Collision radius in world units.
   static const radius = 0.5;
 
+  /// Health at the start of a run.
+  static const maxHealth = 100;
+
+  /// Remaining health; the player dies at 0.
+  int health = maxHealth;
+
   /// Position on the ground plane. The simulation is 2D: Y (up) is a rendering
   /// concern.
   double x;

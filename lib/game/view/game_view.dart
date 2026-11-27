@@ -7,6 +7,7 @@ import 'package:zombie_shooter/game/input/virtual_stick.dart';
 import 'package:zombie_shooter/game/simulation/frame_clock.dart';
 import 'package:zombie_shooter/game/simulation/input_snapshot.dart';
 import 'package:zombie_shooter/game/simulation/simulation.dart';
+import 'package:zombie_shooter/game/simulation/spawner.dart';
 import 'package:zombie_shooter/game/view/arena.dart';
 import 'package:zombie_shooter/game/view/gpu_unavailable_view.dart';
 
@@ -53,7 +54,7 @@ class GameView extends StatefulWidget {
 }
 
 class _GameViewState extends State<GameView> {
-  final _simulation = Simulation();
+  final _simulation = Simulation(spawner: Spawner(arenaSize: arenaSize));
   final _clock = FrameClock();
   final _keyboard = KeyboardMovement();
   final _stick = StickMovement();
