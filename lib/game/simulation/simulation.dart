@@ -99,7 +99,7 @@ class Simulation {
     final dead = _zombies.where((zombie) => !zombie.isActive).toList();
     for (final zombie in dead) {
       _zombies.remove(zombie);
-      onEvent?.call(const ZombieKilled(Zombie.points));
+      onEvent?.call(ZombieKilled(zombie.type.points));
     }
     if (player.health < healthBefore) {
       onEvent?.call(PlayerHit(player.health));

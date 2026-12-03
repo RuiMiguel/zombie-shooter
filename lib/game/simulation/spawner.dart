@@ -51,12 +51,24 @@ class Spawner {
       final dz = z - playerZ;
       if (math.sqrt(dx * dx + dz * dz) >= minPlayerDistance) {
         _timer -= interval;
-        return Zombie(x: x, z: z);
+        return Zombie(x: x, z: z, type: _pickType());
       }
     }
     // The player stands where every try landed; the timer stays due, so the
     // next step tries again.
     return null;
+  }
+
+  /// A type chosen at random, each in proportion to its `spawnWeight`.
+  ZombieType _pickType() {
+    final total = ZombieType.values.fold(0, (sum, t) => sum + t.spawnWeight);
+    var roll = _random.nextInt(total);
+    for (final type in ZombieType.values) {
+      roll -= type.spawnWeight;
+      if (roll < 0) return type;
+    }
+    // Unreachable: the weights sum to `total`.
+    return ZombieType.basic;
   }
 
   /// A random point on the border of the arena.

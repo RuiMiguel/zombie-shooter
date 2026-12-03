@@ -249,7 +249,10 @@ void main() {
     test('zombies chase the player', () {
       final simulation = world([Zombie(x: 10, z: 0)])
         ..step(1, InputSnapshot.idle);
-      expect(simulation.zombies.single.x, closeTo(10 - Zombie.speed, 1e-9));
+      expect(
+        simulation.zombies.single.x,
+        closeTo(10 - ZombieType.basic.speed, 1e-9),
+      );
     });
 
     test('spawns zombies through the spawner', () {
@@ -267,7 +270,7 @@ void main() {
       expect(simulation.zombies, isEmpty);
       expect(simulation.projectiles, isEmpty);
       expect(events.single, isA<ZombieKilled>());
-      expect((events.single as ZombieKilled).points, Zombie.points);
+      expect((events.single as ZombieKilled).points, ZombieType.basic.points);
     });
 
     test('a projectile kills only the nearest zombie it overlaps', () {
@@ -281,7 +284,10 @@ void main() {
     test('a zombie touching the player hurts them once per window', () {
       final simulation = world([Zombie(x: 0.5, z: 0), Zombie(x: -0.5, z: 0)])
         ..step(0.01, InputSnapshot.idle);
-      expect(simulation.player.health, Player.maxHealth - Zombie.contactDamage);
+      expect(
+        simulation.player.health,
+        Player.maxHealth - ZombieType.basic.contactDamage,
+      );
       expect(events.whereType<PlayerHit>(), hasLength(1));
       expect((events.single as PlayerHit).remainingHealth, 90);
     });
@@ -314,7 +320,7 @@ void main() {
       expect(events.last, isA<PlayerDied>());
       expect(
         events.whereType<PlayerHit>(),
-        hasLength(Player.maxHealth ~/ Zombie.contactDamage),
+        hasLength(Player.maxHealth ~/ ZombieType.basic.contactDamage),
       );
 
       final before = simulation.zombies.single.x;
@@ -382,8 +388,23 @@ void main() {
       }
       expect(
         simulation.zombies.single.x,
-        greaterThanOrEqualTo(wall.x + wall.halfWidth + Zombie.radius - 1e-9),
+        greaterThanOrEqualTo(
+          wall.x + wall.halfWidth + ZombieType.basic.radius - 1e-9,
+        ),
       );
+    });
+
+    test('a brute takes five bullets and scores its own points', () {
+      final events = <SimulationEvent>[];
+      final simulation = Simulation(
+        zombies: [Zombie(x: 0, z: 6, type: ZombieType.brute)],
+        onEvent: events.add,
+      );
+      for (var i = 0; i < 40 && events.isEmpty; i++) {
+        simulation.step(0.05, const InputSnapshot(firing: true, autoAim: true));
+      }
+      expect(events.single, isA<ZombieKilled>());
+      expect((events.single as ZombieKilled).points, ZombieType.brute.points);
     });
   });
 }

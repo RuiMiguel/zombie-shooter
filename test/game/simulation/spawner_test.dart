@@ -104,5 +104,17 @@ void main() {
       expect(first.x, second.x);
       expect(first.z, second.z);
     });
+
+    test('spawns every type, the common ones more often', () {
+      final spawner = Spawner(arenaSize: 30, random: math.Random(3));
+      final counts = <ZombieType, int>{};
+      for (var i = 0; i < 600; i++) {
+        final zombie = spawner.update(1, playerX: 0, playerZ: 0, alive: 0);
+        counts.update(zombie!.type, (n) => n + 1, ifAbsent: () => 1);
+      }
+      expect(counts.keys, unorderedEquals(ZombieType.values));
+      expect(counts[ZombieType.basic], greaterThan(counts[ZombieType.fast]!));
+      expect(counts[ZombieType.fast], greaterThan(counts[ZombieType.brute]!));
+    });
   });
 }

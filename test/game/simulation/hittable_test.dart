@@ -50,8 +50,8 @@ void main() {
     test('loses health to a bullet and dies', () {
       final zombie = Zombie(x: 0, z: 0);
       expect(zombie.layer, HitLayer.zombie);
-      expect(zombie.hitRadius, Zombie.radius);
-      expect(zombie.hitDamage, Zombie.contactDamage);
+      expect(zombie.hitRadius, ZombieType.basic.radius);
+      expect(zombie.hitDamage, ZombieType.basic.contactDamage);
       zombie.onHit(Projectile(x: 0, z: 0, velocityX: 0, velocityZ: 0));
       expect(zombie.isActive, isFalse);
     });
@@ -77,11 +77,14 @@ void main() {
       player
         ..onHit(Zombie(x: 0, z: 0))
         ..onHit(Zombie(x: 0, z: 0));
-      expect(player.health, Player.maxHealth - Zombie.contactDamage);
+      expect(player.health, Player.maxHealth - ZombieType.basic.contactDamage);
       player
         ..tick(Player.invulnerability + 0.01)
         ..onHit(Zombie(x: 0, z: 0));
-      expect(player.health, Player.maxHealth - 2 * Zombie.contactDamage);
+      expect(
+        player.health,
+        Player.maxHealth - 2 * ZombieType.basic.contactDamage,
+      );
     });
 
     test('is not hurt by a wall, and health never goes below zero', () {

@@ -37,9 +37,10 @@ void syncWallNode(Node node, Wall wall) {
 }
 
 /// Copies a zombie's simulation position onto its scene [node]. Like the
-/// player, a zombie is a capsule standing on the ground.
+/// player, a zombie is a capsule standing on the ground; its size depends on
+/// its type.
 void syncZombieNode(Node node, Zombie zombie) {
-  const centerY = playerCapsuleHeight / 2 + Zombie.radius;
+  final centerY = zombie.type.height / 2 + zombie.type.radius;
   node.position = Vector3(zombie.x, centerY, zombie.z);
 }
 
@@ -68,7 +69,8 @@ class EntityNodes<T extends Object> {
   /// Positions a node from the entity's simulation state.
   final void Function(Node node, T entity) place;
 
-  final Node Function() create;
+  /// Builds the node for a new `entity`.
+  final Node Function(T entity) create;
   final void Function(Node node) onAdd;
   final void Function(Node node) onRemove;
 
@@ -86,7 +88,7 @@ class EntityNodes<T extends Object> {
 
     for (final entity in live) {
       final node = _nodes.putIfAbsent(entity, () {
-        final created = create();
+        final created = create(entity);
         onAdd(created);
         return created;
       });

@@ -29,7 +29,7 @@ void main() {
       added = [];
       removed = [];
       nodes = ProjectileNodes(
-        create: Node.new,
+        create: (_) => Node(),
         onAdd: added.add,
         onRemove: removed.add,
         place: syncProjectileNode,

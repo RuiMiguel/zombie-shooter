@@ -31,6 +31,14 @@ class _GameScene extends StatefulWidget {
 }
 
 class _GameSceneState extends State<_GameScene> {
+  /// Body color of each zombie type: red, orange (quick) and dark purple
+  /// (heavy).
+  static final Map<ZombieType, Vector4> _zombieColors = {
+    ZombieType.basic: Vector4(0.8, 0.2, 0.2, 1),
+    ZombieType.fast: Vector4(0.95, 0.55, 0.1, 1),
+    ZombieType.brute: Vector4(0.4, 0.15, 0.5, 1),
+  };
+
   Scene? _scene;
   Node? _playerNode;
   ProjectileNodes? _projectileNodes;
@@ -61,18 +69,22 @@ class _GameSceneState extends State<_GameScene> {
         UnlitMaterial()..baseColorFactor = Vector4(1, 0.9, 0.3, 1),
       );
       final projectileNodes = ProjectileNodes(
-        create: () => Node(mesh: bulletMesh),
+        create: (_) => Node(mesh: bulletMesh),
         onAdd: scene.add,
         onRemove: scene.remove,
         place: syncProjectileNode,
       );
-      // Same idea for zombies: one shared red capsule mesh, one node each.
-      final zombieMesh = Mesh(
-        CapsuleGeometry(radius: Zombie.radius, height: playerCapsuleHeight),
-        _lit(Vector4(0.8, 0.2, 0.2, 1)),
-      );
+      // Same idea for zombies: one shared capsule mesh per type, one node
+      // each.
+      final zombieMeshes = {
+        for (final type in ZombieType.values)
+          type: Mesh(
+            CapsuleGeometry(radius: type.radius, height: type.height),
+            _lit(_zombieColors[type]!),
+          ),
+      };
       final zombieNodes = ZombieNodes(
-        create: () => Node(mesh: zombieMesh),
+        create: (zombie) => Node(mesh: zombieMeshes[zombie.type]),
         onAdd: scene.add,
         onRemove: scene.remove,
         place: syncZombieNode,

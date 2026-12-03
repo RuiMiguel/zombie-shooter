@@ -63,6 +63,7 @@ input devices -> InputSnapshot -> Simulation.step(dt) -> events -> GameCubit -> 
 | 6. Game loop | `feat: game loop and hud` | Cubit, menu, HUD, restart |
 | 7. Polish | `feat: pause, accessibility and docs` | Pause, accessibility, tap to walk |
 | 8. Hittable | `refactor: hittable mixin and walls` | Behaviour mixins for collisions, walls |
+| 9. Zombie types | `feat: zombie types` | Basic, fast and brute zombies from one `ZombieType` enum |
 
 ### Controls
 

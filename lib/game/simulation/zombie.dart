@@ -2,36 +2,93 @@ import 'dart:math' as math;
 
 import 'package:zombie_shooter/game/simulation/hittable.dart';
 
+/// The kinds of zombie. Each is data: the same [Zombie] behaviour with
+/// different numbers, so a new kind is one more entry here (and a color in the
+/// scene).
+enum ZombieType {
+  /// The default: one bullet kills it.
+  basic(
+    health: 1,
+    speed: 3,
+    radius: 0.5,
+    height: 1,
+    points: 10,
+    contactDamage: 10,
+    spawnWeight: 6,
+  ),
+
+  /// Twice as fast and a little smaller, but just as fragile.
+  fast(
+    health: 1,
+    speed: 6,
+    radius: 0.4,
+    height: 0.8,
+    points: 20,
+    contactDamage: 10,
+    spawnWeight: 3,
+  ),
+
+  /// Big, slow and hard to kill, and it hits hard.
+  brute(
+    health: 5,
+    speed: 2,
+    radius: 0.8,
+    height: 1.6,
+    points: 50,
+    contactDamage: 25,
+    spawnWeight: 1,
+  );
+
+  new({
+    required this.health,
+    required this.speed,
+    required this.radius,
+    required this.height,
+    required this.points,
+    required this.contactDamage,
+    required this.spawnWeight,
+  });
+
+  /// Health at spawn; each bullet takes 1.
+  final int health;
+
+  /// Movement speed in world units per second (the player moves at 8).
+  final double speed;
+
+  /// Collision radius in world units.
+  final double radius;
+
+  /// Length of the capsule's straight middle, for drawing.
+  final double height;
+
+  /// Score awarded for killing one.
+  final int points;
+
+  /// Health the player loses when it touches one.
+  final int contactDamage;
+
+  /// How often it spawns compared with the others.
+  final int spawnWeight;
+}
+
 /// An enemy that walks straight at the player. Mutable for the same reason as
 /// `Player`: it updates every frame.
 class Zombie with Hittable {
-  new({required this.x, required this.z});
+  new({required this.x, required this.z, this.type = ZombieType.basic})
+    : health = type.health;
 
-  /// Movement speed in world units per second (slower than the player).
-  static const speed = 3.0;
+  final ZombieType type;
 
-  /// Collision radius in world units.
-  static const radius = 0.5;
-
-  /// Score awarded for killing it.
-  static const points = 10;
-
-  /// Health lost by the player when a zombie touches them.
-  static const contactDamage = 10;
-
-  /// Health at spawn: one bullet kills it.
-  static const maxHealth = 1;
-
-  int health = maxHealth;
+  int health;
 
   @override
   HitLayer get layer => HitLayer.zombie;
 
   @override
-  double get hitRadius => radius;
+  double get hitRadius => type.radius;
 
   @override
-  int get hitDamage => contactDamage;
+  int get hitDamage => type.contactDamage;
 
   /// A dead zombie is out of collisions until the simulation removes it.
   @override
@@ -58,7 +115,7 @@ class Zombie with Hittable {
     final dz = targetZ - z;
     final distance = math.sqrt(dx * dx + dz * dz);
     if (distance == 0) return;
-    final step = math.min(speed * dt, distance);
+    final step = math.min(type.speed * dt, distance);
     x += dx / distance * step;
     z += dz / distance * step;
   }

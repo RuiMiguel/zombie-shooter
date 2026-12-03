@@ -127,15 +127,15 @@ void main() {
       final zombie = Zombie(x: 0, z: 1.3);
       collisions.resolve([zombie, wall]);
       expect(zombie.z, closeTo(1.5, 1e-9));
-      expect(zombie.health, Zombie.maxHealth);
+      expect(zombie.health, ZombieType.basic.health);
     });
 
     test('things in no rule do not interact', () {
       final a = Zombie(x: 0, z: 0);
       final b = Zombie(x: 0, z: 0);
       collisions.resolve([a, b]);
-      expect(a.health, Zombie.maxHealth);
-      expect(b.health, Zombie.maxHealth);
+      expect(a.health, ZombieType.basic.health);
+      expect(b.health, ZombieType.basic.health);
     });
 
     test('an empty world is fine', () {

@@ -47,7 +47,7 @@ void main() {
       final position = node.position;
       expect(position.x, -2);
       expect(position.z, 7);
-      expect(position.y, playerCapsuleHeight / 2 + Zombie.radius);
+      expect(position.y, ZombieType.basic.height / 2 + ZombieType.basic.radius);
     });
   });
 
@@ -56,7 +56,7 @@ void main() {
       final added = <Node>[];
       final removed = <Node>[];
       final nodes = ZombieNodes(
-        create: Node.new,
+        create: (_) => Node(),
         onAdd: added.add,
         onRemove: removed.add,
         place: syncZombieNode,
