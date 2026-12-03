@@ -56,7 +56,10 @@ void main() {
 
     test('moves in the negative direction', () {
       simulation.step(0.5, const InputSnapshot(moveX: -1, moveZ: -1));
-      expect(simulation.player.x, lessThan(0));
+      expect(
+        simulation.player.x,
+        closeTo(-Player.speed * 0.5 / math.sqrt2, 1e-9),
+      );
       expect(simulation.player.z, lessThan(0));
     });
 

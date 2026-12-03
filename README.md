@@ -60,7 +60,7 @@ input devices -> InputSnapshot -> Simulation.step(dt) -> events -> GameCubit -> 
 | 4. Shooting | `feat: shooting` | Pixel to ray to ground, one node per bullet |
 | 5. Zombies | `feat: zombies and collisions` | Spawning, circle collisions, events |
 | 6. Game loop | `feat: game loop and hud` | Cubit, menu, HUD, restart |
-| 7. Polish | this commit | Pause, accessibility, tap to walk |
+| 7. Polish | `feat: pause, accessibility and docs` | Pause, accessibility, tap to walk |
 
 ### Controls
 
@@ -76,8 +76,9 @@ flutter_scene renders through Flutter GPU on Impeller, which is opt-in. This pro
 | macOS, iOS | `FLTEnableFlutterGPU` = `true` in `Info.plist` |
 | Android | `io.flutter.embedding.android.EnableFlutterGPU` meta-data in `AndroidManifest.xml` |
 | Windows | `project.set_enable_flutter_gpu(true)` in `runner/main.cpp` |
-| Linux | `fl_dart_project_set_enable_flutter_gpu(project, TRUE)` in `my_application.cc` (not verified) |
 | Web | none. There is no `lib/main.dart`, so pass a target: `flutter run -d chrome -t lib/main_development.dart` |
+
+Linux has a runner but has not been tested, so no Linux setup is documented here.
 
 If the engine cannot start, the game shows a localized message instead of crashing.
 

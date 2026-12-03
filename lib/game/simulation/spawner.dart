@@ -37,7 +37,13 @@ class Spawner {
     required int alive,
   }) {
     _timer += dt;
-    if (_timer < interval || alive >= maxZombies) return null;
+    if (_timer < interval) return null;
+    if (alive >= maxZombies) {
+      // Keep the spawn due without letting the timer grow, or freed slots
+      // would refill on consecutive frames.
+      _timer = interval;
+      return null;
+    }
 
     for (var i = 0; i < _attempts; i++) {
       final (x, z) = _edgePoint();

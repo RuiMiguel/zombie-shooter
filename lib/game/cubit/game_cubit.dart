@@ -11,7 +11,10 @@ class GameCubit extends Cubit<GameState> {
   new() : super(const GameState());
 
   /// Starts a fresh run. Also used to restart after game over.
-  void start() => emit(const GameState(status: GameStatus.playing));
+  void start() {
+    if (isClosed) return;
+    emit(const GameState(status: GameStatus.playing));
+  }
 
   /// Freezes the run. Ignored unless a run is in progress.
   void pause() {
@@ -21,12 +24,18 @@ class GameCubit extends Cubit<GameState> {
 
   /// Continues a paused run. Ignored in any other status.
   void resume() {
-    if (isClosed || state.status != GameStatus.paused) return;
+    if (!_isPaused) return;
     emit(state.copyWith(status: GameStatus.playing));
   }
 
+  /// Pauses a running game, or resumes a paused one.
+  void togglePause() => _isPaused ? resume() : pause();
+
   /// Returns to the menu.
-  void toMenu() => emit(const GameState());
+  void toMenu() {
+    if (isClosed) return;
+    emit(const GameState());
+  }
 
   /// A zombie died: add [points] to the score.
   void zombieKilled(int points) {
@@ -45,6 +54,8 @@ class GameCubit extends Cubit<GameState> {
     if (!_isPlaying) return;
     emit(state.copyWith(status: GameStatus.gameOver));
   }
+
+  bool get _isPaused => !isClosed && state.status == GameStatus.paused;
 
   bool get _isPlaying => !isClosed && state.status == GameStatus.playing;
 }

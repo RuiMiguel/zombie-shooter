@@ -85,6 +85,16 @@ void main() {
     );
 
     blocTest<GameCubit, GameState>(
+      'togglePause pauses, then resumes',
+      build: GameCubit.new,
+      seed: () => playing,
+      act: (cubit) => cubit
+        ..togglePause()
+        ..togglePause(),
+      expect: () => [playing.copyWith(status: GameStatus.paused), playing],
+    );
+
+    blocTest<GameCubit, GameState>(
       'events are ignored while paused',
       build: GameCubit.new,
       seed: () => playing.copyWith(status: GameStatus.paused),
@@ -118,6 +128,8 @@ void main() {
       await cubit.close();
       expect(() => cubit.zombieKilled(10), returnsNormally);
       expect(cubit.resume, returnsNormally);
+      expect(cubit.start, returnsNormally);
+      expect(cubit.toMenu, returnsNormally);
       expect(cubit.state.score, 0);
     });
   });

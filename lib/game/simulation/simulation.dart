@@ -80,6 +80,9 @@ class Simulation {
     }
   }
 
+  /// Puts [zombie] into the world.
+  void addZombie(Zombie zombie) => _zombies.add(zombie);
+
   void _spawn(double dt) {
     final zombie = _spawner?.update(
       dt,
@@ -87,7 +90,7 @@ class Simulation {
       playerZ: player.z,
       alive: _zombies.length,
     );
-    if (zombie != null) _zombies.add(zombie);
+    if (zombie != null) addZombie(zombie);
   }
 
   /// Each projectile kills at most one zombie: the nearest one it overlaps.

@@ -6,7 +6,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:zombie_shooter/game/cubit/cubit.dart';
 import 'package:zombie_shooter/game/simulation/frame_clock.dart';
 import 'package:zombie_shooter/game/simulation/player.dart';
+import 'package:zombie_shooter/game/simulation/projectile.dart';
 import 'package:zombie_shooter/game/simulation/simulation_event.dart';
+import 'package:zombie_shooter/game/simulation/zombie.dart';
 import 'package:zombie_shooter/game/view/game_view.dart';
 import 'package:zombie_shooter/game/view/gpu_unavailable_view.dart';
 import 'package:zombie_shooter/game/view/pause_view.dart';
@@ -27,6 +29,24 @@ void main() {
         ),
       );
     }
+
+    testWidgets('labels the play area for screen readers', (tester) async {
+      final handle = tester.ensureSemantics();
+      await pumpGame(tester);
+      expect(find.bySemanticsLabel(RegExp('^Game area')), findsOneWidget);
+      handle.dispose();
+    });
+
+    testWidgets('the on-screen pause button pauses, with no keyboard', (
+      tester,
+    ) async {
+      await pumpGame(tester);
+      final cubit = tester.element(find.byType(GameView)).read<GameCubit>()
+        ..start();
+      await tester.pump();
+      await tester.tap(find.byTooltip('Pause'));
+      expect(cubit.state.status, GameStatus.paused);
+    });
 
     testWidgets('shows the HUD over the scene', (tester) async {
       await pumpGame(tester);
@@ -85,11 +105,26 @@ void main() {
         tester,
       ) async {
         await startGame(tester);
+        final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+        await mouse.addPointer(location: Offset.zero);
+        addTearDown(mouse.removePointer);
+        await mouse.down(const Offset(600, 300));
+
         tester.binding.handleAppLifecycleStateChanged(
           AppLifecycleState.inactive,
         );
-        await tester.pump();
+        await settle(tester);
         expect(cubit.state.status, GameStatus.paused);
+
+        // Back in the game, the button the window never saw released must not
+        // keep firing.
+        cubit.resume();
+        await settle(tester);
+        bindings
+          ..onTick(0.1)
+          ..onTick(0.1);
+        expect(bindings.simulation.projectiles, isEmpty);
+        await mouse.up();
       });
 
       testWidgets('a paused game does not step', (tester) async {
@@ -312,6 +347,17 @@ void main() {
       await mouse.moveTo(const Offset(650, 300));
       bindings.onTick(0.1);
       expect(bindings.simulation.projectiles, isEmpty);
+    });
+
+    testWidgets('a touch auto-aims at the nearest zombie', (tester) async {
+      await pumpGame(tester);
+      bindings.simulation.addZombie(Zombie(x: 6, z: 0));
+      final touch = await tester.startGesture(const Offset(200, 300));
+      bindings.onTick(0.1);
+      final shot = bindings.simulation.projectiles.single;
+      expect(shot.velocityX, closeTo(Projectile.speed, 1e-6));
+      expect(shot.velocityZ.abs(), lessThan(1e-6));
+      await touch.up();
     });
 
     testWidgets('a touch auto-aims, and with no zombies fires nothing', (

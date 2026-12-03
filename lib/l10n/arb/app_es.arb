@@ -58,5 +58,13 @@
     "resumeGame": "Continuar",
     "@resumeGame": {
         "description": "Botón que reanuda la partida"
+    },
+    "pauseGame": "Pausa",
+    "@pauseGame": {
+        "description": "Botón que pausa el juego"
+    },
+    "gameAreaLabel": "Zona de juego. Muévete con el teclado o toca el suelo para caminar hasta allí.",
+    "@gameAreaLabel": {
+        "description": "Describe la zona de juego para lectores de pantalla"
     }
 }

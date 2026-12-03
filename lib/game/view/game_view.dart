@@ -7,8 +7,8 @@ import 'package:zombie_shooter/game/cubit/cubit.dart';
 import 'package:zombie_shooter/game/input/keyboard_input.dart';
 import 'package:zombie_shooter/game/input/pointer_aim.dart';
 import 'package:zombie_shooter/game/input/virtual_stick.dart';
-import 'package:zombie_shooter/game/simulation/aiming.dart';
 import 'package:zombie_shooter/game/simulation/frame_clock.dart';
+import 'package:zombie_shooter/game/simulation/input_resolver.dart';
 import 'package:zombie_shooter/game/simulation/input_snapshot.dart';
 import 'package:zombie_shooter/game/simulation/simulation.dart';
 import 'package:zombie_shooter/game/simulation/simulation_event.dart';
@@ -16,7 +16,9 @@ import 'package:zombie_shooter/game/simulation/spawner.dart';
 import 'package:zombie_shooter/game/view/arena.dart';
 import 'package:zombie_shooter/game/view/gpu_unavailable_view.dart';
 import 'package:zombie_shooter/game/view/hud.dart';
+import 'package:zombie_shooter/game/view/pause_button.dart';
 import 'package:zombie_shooter/game/view/pause_view.dart';
+import 'package:zombie_shooter/l10n/l10n.dart';
 
 /// Builds the widget shown when the 3D engine fails to start.
 typedef GpuErrorBuilder = Widget Function(BuildContext context, Object error);
@@ -25,12 +27,16 @@ typedef GpuErrorBuilder = Widget Function(BuildContext context, Object error);
 class SceneBindings {
   const new({
     required this.simulation,
+    required this.camera,
     required this.onTick,
     required this.onError,
   });
 
   /// The game state to draw.
   final Simulation simulation;
+
+  /// The camera to render through. Aiming uses the same one.
+  final PerspectiveCamera camera;
 
   /// The scene calls this once per rendered frame with the seconds since the
   /// previous frame. It advances the [simulation].
@@ -69,11 +75,12 @@ class _GameViewState extends State<GameView> {
   final _keyboard = KeyboardMovement();
   final _stick = StickMovement();
   final _aim = PointerAim();
+  final _resolver = InputResolver();
+
+  /// The one camera: the scene renders through it and aiming unprojects
+  /// through it, so the two can never disagree.
   final PerspectiveCamera _camera = buildArenaCamera();
   Size _viewSize = Size.zero;
-
-  /// Where a touch tap asked the player to walk, until reached or overridden.
-  GroundPoint? _walkTarget;
 
   @override
   void initState() {
@@ -105,11 +112,8 @@ class _GameViewState extends State<GameView> {
   }
 
   void _togglePause() {
-    if (_cubit.state.status == GameStatus.paused) {
-      _cubit.resume();
-    } else {
-      _pause();
-    }
+    if (_cubit.state.status == GameStatus.playing) _aim.release();
+    _cubit.togglePause();
   }
 
   void _onResumed() {
@@ -127,39 +131,24 @@ class _GameViewState extends State<GameView> {
 
   void _onTap(Offset position) {
     if (_cubit.state.status == GameStatus.paused || _viewSize.isEmpty) return;
-    _walkTarget = screenToGround(_camera, position, _viewSize);
+    _resolver.walkTo(screenToGround(_camera, position, _viewSize));
   }
 
-  /// Combines every device into one [InputSnapshot].
+  /// Reads every device and lets the [InputResolver] combine them.
   InputSnapshot _readInput() {
-    // A held mouse button fires at the pointer. A touch (the stick is down)
-    // fires automatically at the nearest zombie. Which one applies is decided
-    // by the pointer events themselves, so there is no "input mode" to track.
-    final mouseFiring = _aim.isFiring;
     final pointer = _aim.position;
-    final aim = mouseFiring && pointer != null && !_viewSize.isEmpty
+    final aim = _aim.isFiring && pointer != null && !_viewSize.isEmpty
         ? screenToGround(_camera, pointer, _viewSize)
         : null;
-    // Keyboard and stick both contribute. The simulation limits the total.
-    final moveX = _keyboard.x + _stick.x;
-    final moveZ = _keyboard.z + _stick.z;
-    // Steering by hand cancels a tap-to-walk.
-    if (moveX != 0 || moveZ != 0) _walkTarget = null;
-    final walkTo = _walkTarget;
-    if (walkTo != null) {
-      final dx = walkTo.x - _simulation.player.x;
-      final dz = walkTo.z - _simulation.player.z;
-      // Arrived (the simulation stops exactly on the target, give or take
-      // floating point error).
-      if (dx * dx + dz * dz < 1e-6) _walkTarget = null;
-    }
-    return InputSnapshot(
-      moveX: moveX,
-      moveZ: moveZ,
-      firing: mouseFiring || _stick.isActive,
-      autoAim: !mouseFiring && _stick.isActive,
+    return _resolver.resolve(
+      keyboardX: _keyboard.x,
+      keyboardZ: _keyboard.z,
+      stickX: _stick.x,
+      stickZ: _stick.z,
+      stickActive: _stick.isActive,
+      mouseFiring: _aim.isFiring,
       aim: aim,
-      walkTo: _walkTarget,
+      player: (x: _simulation.player.x, z: _simulation.player.z),
     );
   }
 
@@ -198,13 +187,17 @@ class _GameViewState extends State<GameView> {
                         child: Stack(
                           fit: StackFit.expand,
                           children: [
-                            widget.sceneBuilder(
-                              context,
-                              SceneBindings(
-                                simulation: _simulation,
-                                onTick: _onTick,
-                                onError: (context, error) =>
-                                    const GpuUnavailableView(),
+                            Semantics(
+                              label: context.l10n.gameAreaLabel,
+                              child: widget.sceneBuilder(
+                                context,
+                                SceneBindings(
+                                  simulation: _simulation,
+                                  camera: _camera,
+                                  onTick: _onTick,
+                                  onError: (context, error) =>
+                                      const GpuUnavailableView(),
+                                ),
                               ),
                             ),
                             // Touches fall through the HUD to the input below.
@@ -218,7 +211,7 @@ class _GameViewState extends State<GameView> {
               ),
               // Outside the input widgets, so pressing its buttons is never
               // read as a shot, a stick or a tap-to-walk.
-              if (paused) const PauseView(),
+              if (paused) const PauseView() else const PauseButton(),
             ],
           ),
         ),

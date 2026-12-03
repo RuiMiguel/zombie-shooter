@@ -58,5 +58,13 @@
     "resumeGame": "Resume",
     "@resumeGame": {
         "description": "Button that resumes a paused run"
+    },
+    "pauseGame": "Pause",
+    "@pauseGame": {
+        "description": "Button that pauses the game"
+    },
+    "gameAreaLabel": "Game area. Move with the keyboard, or tap the ground to walk there.",
+    "@gameAreaLabel": {
+        "description": "Describes the play area for screen readers"
     }
 }

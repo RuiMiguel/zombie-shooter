@@ -7,6 +7,7 @@ import 'package:zombie_shooter/game/cubit/cubit.dart';
 import 'package:zombie_shooter/game/view/game_over_view.dart';
 import 'package:zombie_shooter/game/view/hud.dart';
 import 'package:zombie_shooter/game/view/menu_view.dart';
+import 'package:zombie_shooter/game/view/pause_button.dart';
 import 'package:zombie_shooter/game/view/pause_view.dart';
 
 import '../../helpers/helpers.dart';
@@ -27,6 +28,7 @@ void main() {
     'MenuView': const MenuView(),
     'GameOverView': const GameOverView(),
     'PauseView': const PauseView(),
+    'PauseButton': const PauseButton(),
   };
 
   group('accessibility', () {
@@ -65,6 +67,36 @@ void main() {
       expect(label, contains('Score: 30'));
       expect(label, contains('Health: 70'));
       handle.dispose();
+    });
+
+    testWidgets('announces damage, and only damage', (tester) async {
+      final announcements = <Object?>[];
+      tester.binding.defaultBinaryMessenger
+          .setMockDecodedMessageHandler<dynamic>(SystemChannels.accessibility, (
+            message,
+          ) async {
+            announcements.add(message);
+            return null;
+          });
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger
+            .setMockDecodedMessageHandler<dynamic>(
+              SystemChannels.accessibility,
+              null,
+            ),
+      );
+      whenListen(
+        cubit,
+        Stream.fromIterable(const [
+          GameState(status: GameStatus.playing, score: 40),
+          GameState(status: GameStatus.playing, score: 40, health: 90),
+        ]),
+        initialState: const GameState(status: GameStatus.playing),
+      );
+      await tester.pumpApp(const Hud(), gameCubit: cubit);
+      await tester.pump();
+      expect(announcements.toString(), contains('Health: 90'));
+      expect(announcements.toString(), isNot(contains('Health: 100')));
     });
 
     testWidgets('the HUD fits at text scale 2.0', (tester) async {

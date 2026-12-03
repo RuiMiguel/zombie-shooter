@@ -1,5 +1,6 @@
 // coverage:ignore-file
 // ignore_for_file: avoid_redundant_argument_values
+// (Defaults are spelled out on purpose: this sample teaches the engine's API.)
 // This is the only file that builds a real `SceneView`, which needs a GPU and
 // cannot run under `flutter test`.
 import 'dart:async';
@@ -30,7 +31,6 @@ class _GameScene extends StatefulWidget {
 }
 
 class _GameSceneState extends State<_GameScene> {
-  final PerspectiveCamera _camera = buildArenaCamera();
   Scene? _scene;
   Node? _playerNode;
   ProjectileNodes? _projectileNodes;
@@ -44,8 +44,9 @@ class _GameSceneState extends State<_GameScene> {
   }
 
   Future<void> _load() async {
+    Scene? created;
     try {
-      final scene = Scene();
+      final scene = created = Scene();
       // Geometry and materials use the engine's shader bundle, so wait for the
       // shared static resources before creating them.
       await Scene.initializeStaticResources();
@@ -92,6 +93,8 @@ class _GameSceneState extends State<_GameScene> {
         _zombieNodes = zombieNodes;
       });
     } on Object catch (error) {
+      // Loading failed part way: release what the scene already holds.
+      created?.dispose();
       if (mounted) setState(() => _error = error);
     }
   }
@@ -147,7 +150,7 @@ class _GameSceneState extends State<_GameScene> {
 
     return SceneView(
       scene,
-      camera: _camera,
+      camera: widget.bindings.camera,
       onTick: _onTick,
       errorBuilder: (context, error, retry) =>
           widget.bindings.onError(context, error),

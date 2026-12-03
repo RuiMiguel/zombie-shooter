@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zombie_shooter/game/simulation/spawner.dart';
+import 'package:zombie_shooter/game/simulation/zombie.dart';
 
 void main() {
   group('Spawner', () {
@@ -28,7 +29,7 @@ void main() {
         playerZ: 0,
         alive: 0,
       );
-      expect(first, isNotNull);
+      expect(first, isA<Zombie>());
       expect(spawner.update(0.1, playerX: 0, playerZ: 0, alive: 1), isNull);
     });
 
@@ -84,6 +85,15 @@ void main() {
         ),
         isNull,
       );
+    });
+
+    test('does not burst after the cap lifts', () {
+      // A long time at the cap must not bank spawns for later.
+      for (var i = 0; i < 100; i++) {
+        spawner.update(1, playerX: 0, playerZ: 0, alive: Spawner.maxZombies);
+      }
+      expect(spawner.update(0, playerX: 0, playerZ: 0, alive: 10), isNotNull);
+      expect(spawner.update(0.1, playerX: 0, playerZ: 0, alive: 11), isNull);
     });
 
     test('is repeatable with the same seed', () {
