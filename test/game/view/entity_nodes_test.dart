@@ -1,5 +1,6 @@
 import 'package:flutter_scene/scene.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vector_math/vector_math.dart';
 import 'package:zombie_shooter/game/simulation/player.dart';
 import 'package:zombie_shooter/game/simulation/wall.dart';
 import 'package:zombie_shooter/game/simulation/zombie.dart';
@@ -48,6 +49,17 @@ void main() {
       expect(position.x, -2);
       expect(position.z, 7);
       expect(position.y, ZombieType.basic.height / 2 + ZombieType.basic.radius);
+    });
+
+    test('turns the node to the zombie heading', () {
+      final node = Node();
+      final zombie = Zombie(x: 5, z: 0)..chase(0, 0, 0.1);
+      syncZombieNode(node, zombie);
+      // The node's transform carries the model's +Z (its front) to the heading.
+      final facing = node.localTransform.transformed3(Vector3(0, 0, 1))
+        ..sub(node.position);
+      expect(facing.x, closeTo(-1, 1e-6));
+      expect(facing.z, closeTo(0, 1e-6));
     });
   });
 

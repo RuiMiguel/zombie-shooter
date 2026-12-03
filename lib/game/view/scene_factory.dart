@@ -39,6 +39,11 @@ class _GameSceneState extends State<_GameScene> {
     ZombieType.brute: Vector4(0.4, 0.15, 0.5, 1),
   };
 
+  static const _zombieModelPath = 'assets/models/zombie.glb';
+
+  /// The model is about 1.6 m tall; this makes it fill the collision circle.
+  static const _zombieModelScale = 1.2;
+
   Scene? _scene;
   Node? _playerNode;
   ProjectileNodes? _projectileNodes;
@@ -89,8 +94,14 @@ class _GameSceneState extends State<_GameScene> {
             ),
           ),
       };
+      // The basic zombie is a model made outside the game (see
+      // tools/models). `loadScene` reads the converted .glb; `clone` makes one
+      // copy per zombie, sharing its geometry and materials.
+      final zombieModel = await loadScene(_zombieModelPath);
       final zombieNodes = ZombieNodes(
-        create: (zombie) => Node(mesh: zombieMeshes[zombie.type]),
+        create: (zombie) => zombie.type == ZombieType.basic
+            ? _modelNode(zombieModel.clone(), ZombieType.basic)
+            : Node(mesh: zombieMeshes[zombie.type]),
         onAdd: scene.add,
         onRemove: scene.remove,
         place: syncZombieNode,
@@ -129,6 +140,16 @@ class _GameSceneState extends State<_GameScene> {
       created?.dispose();
       if (mounted) setState(() => _error = error);
     }
+  }
+
+  /// Wraps [model] (feet at its origin) in a node placed like a capsule, so
+  /// `syncZombieNode` can move and turn it like any other zombie.
+  Node _modelNode(Node model, ZombieType type) {
+    final centerY = type.height / 2 + type.radius;
+    model
+      ..position = Vector3(0, -centerY, 0)
+      ..scale = Vector3.all(_zombieModelScale);
+    return Node()..add(model);
   }
 
   /// Dims the default ambient light and adds a thin dark fog, so the sun and

@@ -41,7 +41,9 @@ void syncWallNode(Node node, Wall wall) {
 /// its type.
 void syncZombieNode(Node node, Zombie zombie) {
   final centerY = zombie.type.height / 2 + zombie.type.radius;
-  node.position = Vector3(zombie.x, centerY, zombie.z);
+  node
+    ..position = Vector3(zombie.x, centerY, zombie.z)
+    ..rotation = Quaternion.axisAngle(Vector3(0, 1, 0), zombie.heading);
 }
 
 /// One scene node per live projectile.

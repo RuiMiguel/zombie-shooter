@@ -81,6 +81,10 @@ class Zombie with Hittable {
 
   int health;
 
+  /// The way it faces, in radians around the vertical axis: 0 looks along +Z
+  /// and a positive angle turns toward +X. It turns toward where it walks.
+  double heading = 0;
+
   @override
   HitLayer get layer => HitLayer.zombie;
 
@@ -116,6 +120,7 @@ class Zombie with Hittable {
     final distance = math.sqrt(dx * dx + dz * dz);
     if (distance == 0) return;
     final step = math.min(type.speed * dt, distance);
+    heading = math.atan2(dx, dz);
     x += dx / distance * step;
     z += dz / distance * step;
   }

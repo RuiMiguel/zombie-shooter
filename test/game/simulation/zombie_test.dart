@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zombie_shooter/game/simulation/projectile.dart';
 import 'package:zombie_shooter/game/simulation/zombie.dart';
@@ -42,6 +44,28 @@ void main() {
       final basic = Zombie(x: 0, z: 0)..onHit(bullet);
       expect(brute.isActive, isTrue);
       expect(basic.isActive, isFalse);
+    });
+
+    test('faces the way it walks', () {
+      expect(
+        (Zombie(x: 0, z: 5)..chase(0, 0, 0.1)).heading,
+        closeTo(math.pi, 1e-9),
+      );
+      expect(
+        (Zombie(x: 5, z: 0)..chase(0, 0, 0.1)).heading,
+        closeTo(-math.pi / 2, 1e-9),
+      );
+      expect((Zombie(x: 0, z: -5)..chase(0, 0, 0.1)).heading, closeTo(0, 1e-9));
+    });
+
+    test('keeps its heading when it does not move', () {
+      final zombie = Zombie(x: 5, z: 0)..chase(0, 0, 0.1);
+      final heading = zombie.heading;
+      zombie
+        ..x = 2
+        ..z = 2
+        ..chase(2, 2, 1);
+      expect(zombie.heading, heading);
     });
 
     test('does not move when already on the target', () {

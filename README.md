@@ -37,7 +37,7 @@ _\*Zombie Shooter works on iOS, Android, Web, and Windows._
 
 ## How the game is built 🧟
 
-This is a learning sample for [flutter_scene](https://pub.dev/packages/flutter_scene) 0.24, built from primitive shapes only (no model files). Each milestone is one commit, and `docs/walkthrough/` has a detailed write-up of every one.
+This is a learning sample for [flutter_scene](https://pub.dev/packages/flutter_scene) 0.24, built mostly from primitive shapes, with one `.glb` model (the basic zombie). Each milestone is one commit, and `docs/walkthrough/` has a detailed write-up of every one.
 
 The architecture is one idea: **a pure-Dart simulation, drawn by a scene**.
 
@@ -65,6 +65,7 @@ input devices -> InputSnapshot -> Simulation.step(dt) -> events -> GameCubit -> 
 | 8. Hittable | `refactor: hittable mixin and walls` | Behaviour mixins for collisions, walls |
 | 9. Zombie types | `feat: zombie types` | Basic, fast and brute zombies from one `ZombieType` enum |
 | 10. Lights and materials | `feat: lights and materials` | Shadows, a player point light, fog, roughness and emissive |
+| 11. Assets and first model | `feat: asset pipeline and first model` | Build hook, `loadScene`, a .glb zombie, zombies face their heading |
 
 ### Controls
 
