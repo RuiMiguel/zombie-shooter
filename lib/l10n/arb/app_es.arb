@@ -2,10 +2,53 @@
     "@@locale": "es",
     "appTitle": "Tirador de Zombis",
     "@appTitle": {
-        "description": "Título del juego, mostrado en la pantalla de inicio provisional"
+        "description": "Título del juego"
     },
     "gpuUnavailableMessage": "El motor 3D no pudo iniciarse. Flutter GPU podría no estar disponible en este dispositivo.",
     "@gpuUnavailableMessage": {
         "description": "Se muestra cuando el motor 3D no puede iniciarse"
+    },
+    "startGame": "Jugar",
+    "@startGame": {
+        "description": "Botón que inicia una partida"
+    },
+    "scoreLabel": "Puntos: {score}",
+    "@scoreLabel": {
+        "description": "Puntos mostrados en el HUD",
+        "placeholders": {
+            "score": {
+                "type": "int"
+            }
+        }
+    },
+    "healthLabel": "Vida: {health}",
+    "@healthLabel": {
+        "description": "Vida mostrada en el HUD",
+        "placeholders": {
+            "health": {
+                "type": "int"
+            }
+        }
+    },
+    "gameOverTitle": "Fin del juego",
+    "@gameOverTitle": {
+        "description": "Título de la pantalla de fin del juego"
+    },
+    "finalScoreLabel": "Puntuación final: {score}",
+    "@finalScoreLabel": {
+        "description": "Puntuación mostrada al terminar",
+        "placeholders": {
+            "score": {
+                "type": "int"
+            }
+        }
+    },
+    "playAgain": "Jugar de nuevo",
+    "@playAgain": {
+        "description": "Botón que reinicia la partida"
+    },
+    "backToMenu": "Menú",
+    "@backToMenu": {
+        "description": "Botón que vuelve al menú"
     }
 }

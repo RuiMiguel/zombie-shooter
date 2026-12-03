@@ -124,7 +124,7 @@ lib/
 
 ### Phase 7: Game loop and HUD (milestone 6a)
 
-- **Status:** Not started
+- **Status:** Done
 - **Scope:** `GameCubit` (`menu`, `playing`, `paused`, `gameOver`; `score`; `health`) fed by simulation events through public methods; `App` renders menu, game, or game-over by status; HUD with score and health; Restart (fresh `Simulation` and scene) and Menu actions; en and es strings with placeholders for score and health (`required-resource-attributes: true`, `untranslated-messages-file` in `l10n.yaml`).
 - **Files touched:** `lib/game/cubit/*.dart`, `lib/game/view/{menu_view,hud,game_over_view,game_page,game_view}.dart`, `lib/app/view/app.dart`, `l10n.yaml`, `lib/l10n/arb/app_{en,es}.arb`, `test/game/cubit/*_test.dart`, `test/game/view/*_test.dart`
 - **Acceptance criteria:** Menu → play → game over → restart works; the cubit emits only on score, health, or status change; game-over emits once; nothing emits after restart or `close` (tested with `blocTest`); every status renders under `MockCubit` in widget tests; no hardcoded user-facing strings.
@@ -159,7 +159,7 @@ SUCCESS CRITERIA:
 - The template counter feature is removed | verify: test ! -d lib/counter && test ! -d test/counter
 - Flutter GPU is enabled on every native runner | verify: grep -q FLTEnableFlutterGPU macos/Runner/Info.plist && grep -q FLTEnableFlutterGPU ios/Runner/Info.plist && grep -q EnableFlutterGPU android/app/src/main/AndroidManifest.xml && grep -q set_enable_flutter_gpu windows/runner/main.cpp && grep -q fl_dart_project_set_enable_flutter_gpu linux/runner/my_application.cc
 - Web build compiles | verify: flutter build web
-- Localization is complete for en and es | verify: flutter gen-l10n && test ! -s untranslated_messages.json
+- Localization is complete for en and es | verify: flutter gen-l10n && grep -qx '{}' untranslated_messages.json
 - Gameplay loop works on macOS | verify: manual 1. flutter run -d macos --enable-flutter-gpu 2. Start from the menu, move with WASD, aim and shoot with the mouse 3. Die and confirm the game-over screen shows the score 4. Restart and confirm a fresh run
 - Gameplay works on web | verify: manual 1. flutter run -d chrome 2. Repeat the macOS loop
 - Touch controls work on a mobile target | verify: manual 1. Run on an iOS simulator or Android device 2. Move with the stick and by tapping the ground 3. Confirm auto-aim fires at the nearest zombie

@@ -1,9 +1,12 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zombie_shooter/game/cubit/cubit.dart';
 import 'package:zombie_shooter/game/simulation/frame_clock.dart';
 import 'package:zombie_shooter/game/simulation/player.dart';
+import 'package:zombie_shooter/game/simulation/simulation_event.dart';
 import 'package:zombie_shooter/game/view/game_view.dart';
 import 'package:zombie_shooter/game/view/gpu_unavailable_view.dart';
 
@@ -23,6 +26,29 @@ void main() {
         ),
       );
     }
+
+    testWidgets('shows the HUD over the scene', (tester) async {
+      await pumpGame(tester);
+      expect(find.text('Score: 0'), findsOneWidget);
+      expect(find.text('Health: 100'), findsOneWidget);
+    });
+
+    testWidgets('forwards simulation events to the cubit', (tester) async {
+      await pumpGame(tester);
+      final cubit = tester.element(find.byType(GameView)).read<GameCubit>()
+        ..start();
+      final onEvent = bindings.simulation.onEvent!;
+
+      onEvent(const ZombieKilled(10));
+      onEvent(const PlayerHit(90));
+      await tester.pump();
+      expect(cubit.state.score, 10);
+      expect(cubit.state.health, 90);
+      expect(find.text('Score: 10'), findsOneWidget);
+
+      onEvent(const PlayerDied());
+      expect(cubit.state.status, GameStatus.gameOver);
+    });
 
     testWidgets('renders the injected scene widget', (tester) async {
       await pumpGame(tester);

@@ -1,15 +1,19 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_scene/scene.dart' show PerspectiveCamera;
 // Flutter's physics library also has a `Simulation`; ours is the game's.
 import 'package:material_ui/material_ui.dart' hide Simulation;
+import 'package:zombie_shooter/game/cubit/cubit.dart';
 import 'package:zombie_shooter/game/input/keyboard_input.dart';
 import 'package:zombie_shooter/game/input/pointer_aim.dart';
 import 'package:zombie_shooter/game/input/virtual_stick.dart';
 import 'package:zombie_shooter/game/simulation/frame_clock.dart';
 import 'package:zombie_shooter/game/simulation/input_snapshot.dart';
 import 'package:zombie_shooter/game/simulation/simulation.dart';
+import 'package:zombie_shooter/game/simulation/simulation_event.dart';
 import 'package:zombie_shooter/game/simulation/spawner.dart';
 import 'package:zombie_shooter/game/view/arena.dart';
 import 'package:zombie_shooter/game/view/gpu_unavailable_view.dart';
+import 'package:zombie_shooter/game/view/hud.dart';
 
 /// Builds the widget shown when the 3D engine fails to start.
 typedef GpuErrorBuilder = Widget Function(BuildContext context, Object error);
@@ -54,13 +58,27 @@ class GameView extends StatefulWidget {
 }
 
 class _GameViewState extends State<GameView> {
-  final _simulation = Simulation(spawner: Spawner(arenaSize: arenaSize));
+  late final Simulation _simulation;
   final _clock = FrameClock();
   final _keyboard = KeyboardMovement();
   final _stick = StickMovement();
   final _aim = PointerAim();
   final PerspectiveCamera _camera = buildArenaCamera();
   Size _viewSize = Size.zero;
+
+  @override
+  void initState() {
+    super.initState();
+    final cubit = context.read<GameCubit>();
+    _simulation = Simulation(
+      spawner: Spawner(arenaSize: arenaSize),
+      onEvent: (event) => switch (event) {
+        ZombieKilled(:final points) => cubit.zombieKilled(points),
+        PlayerHit(:final remainingHealth) => cubit.playerHit(remainingHealth),
+        PlayerDied() => cubit.playerDied(),
+      },
+    );
+  }
 
   void _onTick(double deltaSeconds) {
     final step = _clock.advance(deltaSeconds);
@@ -102,15 +120,20 @@ class _GameViewState extends State<GameView> {
               aim: _aim,
               child: VirtualStick(
                 stick: _stick,
-                child: SizedBox.expand(
-                  child: widget.sceneBuilder(
-                    context,
-                    SceneBindings(
-                      simulation: _simulation,
-                      onTick: _onTick,
-                      onError: (context, error) => const GpuUnavailableView(),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    widget.sceneBuilder(
+                      context,
+                      SceneBindings(
+                        simulation: _simulation,
+                        onTick: _onTick,
+                        onError: (context, error) => const GpuUnavailableView(),
+                      ),
                     ),
-                  ),
+                    // Touches fall through the HUD to the input below.
+                    const IgnorePointer(child: Hud()),
+                  ],
                 ),
               ),
             ),

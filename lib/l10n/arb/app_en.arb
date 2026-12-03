@@ -2,10 +2,53 @@
     "@@locale": "en",
     "appTitle": "Zombie Shooter",
     "@appTitle": {
-        "description": "Title of the game, shown in the placeholder home screen"
+        "description": "Title of the game"
     },
     "gpuUnavailableMessage": "The 3D engine could not start. Flutter GPU may be unavailable on this device.",
     "@gpuUnavailableMessage": {
         "description": "Shown when the 3D engine fails to start"
+    },
+    "startGame": "Start",
+    "@startGame": {
+        "description": "Button that starts a run"
+    },
+    "scoreLabel": "Score: {score}",
+    "@scoreLabel": {
+        "description": "Score shown on the HUD",
+        "placeholders": {
+            "score": {
+                "type": "int"
+            }
+        }
+    },
+    "healthLabel": "Health: {health}",
+    "@healthLabel": {
+        "description": "Health shown on the HUD",
+        "placeholders": {
+            "health": {
+                "type": "int"
+            }
+        }
+    },
+    "gameOverTitle": "Game over",
+    "@gameOverTitle": {
+        "description": "Heading of the game-over screen"
+    },
+    "finalScoreLabel": "Final score: {score}",
+    "@finalScoreLabel": {
+        "description": "Score shown on the game-over screen",
+        "placeholders": {
+            "score": {
+                "type": "int"
+            }
+        }
+    },
+    "playAgain": "Play again",
+    "@playAgain": {
+        "description": "Button that restarts the run"
+    },
+    "backToMenu": "Menu",
+    "@backToMenu": {
+        "description": "Button that returns to the menu"
     }
 }
