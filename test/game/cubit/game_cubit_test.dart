@@ -72,6 +72,40 @@ void main() {
     );
 
     blocTest<GameCubit, GameState>(
+      'pause freezes a run and resume continues it, keeping score',
+      build: GameCubit.new,
+      seed: () => playing.copyWith(score: 40),
+      act: (cubit) => cubit
+        ..pause()
+        ..resume(),
+      expect: () => [
+        playing.copyWith(score: 40, status: GameStatus.paused),
+        playing.copyWith(score: 40),
+      ],
+    );
+
+    blocTest<GameCubit, GameState>(
+      'events are ignored while paused',
+      build: GameCubit.new,
+      seed: () => playing.copyWith(status: GameStatus.paused),
+      act: (cubit) => cubit
+        ..zombieKilled(10)
+        ..playerHit(10)
+        ..playerDied()
+        ..pause(),
+      expect: () => <GameState>[],
+    );
+
+    blocTest<GameCubit, GameState>(
+      'pause and resume do nothing outside their statuses',
+      build: GameCubit.new,
+      act: (cubit) => cubit
+        ..pause()
+        ..resume(),
+      expect: () => <GameState>[],
+    );
+
+    blocTest<GameCubit, GameState>(
       'toMenu returns to a clean menu',
       build: GameCubit.new,
       seed: () => const GameState(status: GameStatus.gameOver, score: 5),
@@ -83,6 +117,7 @@ void main() {
       final cubit = GameCubit()..start();
       await cubit.close();
       expect(() => cubit.zombieKilled(10), returnsNormally);
+      expect(cubit.resume, returnsNormally);
       expect(cubit.state.score, 0);
     });
   });

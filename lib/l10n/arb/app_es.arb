@@ -50,5 +50,13 @@
     "backToMenu": "Menú",
     "@backToMenu": {
         "description": "Botón que vuelve al menú"
+    },
+    "pausedTitle": "En pausa",
+    "@pausedTitle": {
+        "description": "Título de la pantalla de pausa"
+    },
+    "resumeGame": "Continuar",
+    "@resumeGame": {
+        "description": "Botón que reanuda la partida"
     }
 }

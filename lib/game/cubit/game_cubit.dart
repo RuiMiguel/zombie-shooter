@@ -13,6 +13,18 @@ class GameCubit extends Cubit<GameState> {
   /// Starts a fresh run. Also used to restart after game over.
   void start() => emit(const GameState(status: GameStatus.playing));
 
+  /// Freezes the run. Ignored unless a run is in progress.
+  void pause() {
+    if (!_isPlaying) return;
+    emit(state.copyWith(status: GameStatus.paused));
+  }
+
+  /// Continues a paused run. Ignored in any other status.
+  void resume() {
+    if (isClosed || state.status != GameStatus.paused) return;
+    emit(state.copyWith(status: GameStatus.playing));
+  }
+
   /// Returns to the menu.
   void toMenu() => emit(const GameState());
 

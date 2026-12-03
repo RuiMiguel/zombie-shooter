@@ -79,14 +79,22 @@ void main() {
 
   group('KeyboardInput', () {
     late KeyboardMovement movement;
+    late FocusNode focusNode;
 
     setUp(() {
       movement = KeyboardMovement();
+      focusNode = FocusNode();
     });
+
+    tearDown(() => focusNode.dispose());
 
     Future<void> pumpInput(WidgetTester tester) {
       return tester.pumpApp(
-        KeyboardInput(movement: movement, child: const SizedBox.expand()),
+        KeyboardInput(
+          movement: movement,
+          focusNode: focusNode,
+          child: const SizedBox.expand(),
+        ),
       );
     }
 

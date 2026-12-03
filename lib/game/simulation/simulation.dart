@@ -170,6 +170,19 @@ class Simulation {
   void _movePlayer(double dt, InputSnapshot input) {
     var dx = input.moveX;
     var dz = input.moveZ;
+    final walkTo = input.walkTo;
+    if (dx == 0 && dz == 0 && walkTo != null && dt > 0) {
+      // Walk toward the tapped point, slowing on the last step so the player
+      // stops on it instead of overshooting.
+      final toX = walkTo.x - player.x;
+      final toZ = walkTo.z - player.z;
+      final distance = math.sqrt(toX * toX + toZ * toZ);
+      if (distance > 0) {
+        final fraction = math.min(1, distance / (Player.speed * dt));
+        dx = toX / distance * fraction;
+        dz = toZ / distance * fraction;
+      }
+    }
     // Two keys held at once give length ~1.41; limit it so diagonals are not
     // faster. A short vector (a half-pushed stick) is kept as is.
     final length = math.sqrt(dx * dx + dz * dz);

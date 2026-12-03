@@ -71,14 +71,20 @@ void main() {
 
   group('VirtualStick', () {
     late StickMovement stick;
+    late List<Offset> taps;
 
     setUp(() {
       stick = StickMovement();
+      taps = [];
     });
 
     Future<void> pumpStick(WidgetTester tester) {
       return tester.pumpApp(
-        VirtualStick(stick: stick, child: const SizedBox.expand()),
+        VirtualStick(
+          stick: stick,
+          onTap: taps.add,
+          child: const SizedBox.expand(),
+        ),
       );
     }
 
@@ -139,6 +145,45 @@ void main() {
       await gesture.cancel();
       await tester.pump();
       expect(stick.isActive, isFalse);
+    });
+
+    testWidgets('a quick touch without movement is a tap', (tester) async {
+      await pumpStick(tester);
+      await tester.tapAt(const Offset(120, 80));
+      expect(taps, [const Offset(120, 80)]);
+    });
+
+    testWidgets('a drag is not a tap', (tester) async {
+      await pumpStick(tester);
+      final gesture = await tester.startGesture(const Offset(200, 300));
+      await gesture.moveBy(const Offset(0, -40));
+      await gesture.up();
+      expect(taps, isEmpty);
+    });
+
+    testWidgets('a long press is not a tap', (tester) async {
+      await pumpStick(tester);
+      final gesture = await tester.startGesture(const Offset(200, 300));
+      await tester.pump(kLongPressTimeout + const Duration(milliseconds: 50));
+      await gesture.up();
+      expect(taps, isEmpty);
+    });
+
+    testWidgets('a cancelled touch is not a tap', (tester) async {
+      await pumpStick(tester);
+      final gesture = await tester.startGesture(const Offset(200, 300));
+      await gesture.cancel();
+      expect(taps, isEmpty);
+    });
+
+    testWidgets('a second finger lifting is not a tap', (tester) async {
+      await pumpStick(tester);
+      final first = await tester.startGesture(const Offset(200, 300));
+      final second = await tester.startGesture(const Offset(50, 50));
+      await second.up();
+      expect(taps, isEmpty);
+      await first.up();
+      expect(taps, hasLength(1));
     });
   });
 }

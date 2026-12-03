@@ -11,6 +11,9 @@ import 'package:zombie_shooter/game/simulation/aiming.dart';
 ///
 /// [firing] asks for shots. They go toward [aim] (a mouse target on the
 /// ground), or at the nearest zombie when [autoAim] is true (touch).
+///
+/// [walkTo] is a ground point to walk toward (a touch tap). Any stick or key
+/// movement overrides it.
 class InputSnapshot {
   const new({
     this.moveX = 0,
@@ -18,6 +21,7 @@ class InputSnapshot {
     this.firing = false,
     this.autoAim = false,
     this.aim,
+    this.walkTo,
   });
 
   static const idle = InputSnapshot();
@@ -27,4 +31,5 @@ class InputSnapshot {
   final bool firing;
   final bool autoAim;
   final GroundPoint? aim;
+  final GroundPoint? walkTo;
 }

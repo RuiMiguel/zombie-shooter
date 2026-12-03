@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -52,9 +54,18 @@ class StickMovement {
 /// Only touch pointers drive it. A mouse never shows the stick, so there is no
 /// "touch mode" to track: the pointer kind of each event decides.
 class VirtualStick extends StatefulWidget {
-  const new({required this.stick, required this.child, super.key});
+  const new({
+    required this.stick,
+    required this.onTap,
+    required this.child,
+    super.key,
+  });
 
   final StickMovement stick;
+
+  /// Called with the finger's position when a touch is a quick tap rather than
+  /// a drag. The game uses it to walk to that spot, an alternative to dragging.
+  final ValueChanged<Offset> onTap;
   final Widget child;
 
   @override
@@ -63,22 +74,44 @@ class VirtualStick extends StatefulWidget {
 
 class _VirtualStickState extends State<VirtualStick> {
   int? _pointer;
+  Timer? _longPress;
+  bool _dragged = false;
+  bool _tooLong = false;
 
   void _down(PointerDownEvent event) {
     if (event.kind != PointerDeviceKind.touch || _pointer != null) return;
     _pointer = event.pointer;
+    _dragged = false;
+    _tooLong = false;
+    _longPress = Timer(kLongPressTimeout, () => _tooLong = true);
     setState(() => widget.stick.begin(event.localPosition));
   }
 
   void _move(PointerMoveEvent event) {
     if (event.pointer != _pointer) return;
+    if ((event.localPosition - widget.stick.origin).distance > kTouchSlop) {
+      _dragged = true;
+    }
     setState(() => widget.stick.update(event.localPosition));
+  }
+
+  void _up(PointerUpEvent event) {
+    final isTap = event.pointer == _pointer && !_dragged && !_tooLong;
+    _release(event);
+    if (isTap) widget.onTap(event.localPosition);
   }
 
   void _release(PointerEvent event) {
     if (event.pointer != _pointer) return;
     _pointer = null;
+    _longPress?.cancel();
     setState(widget.stick.end);
+  }
+
+  @override
+  void dispose() {
+    _longPress?.cancel();
+    super.dispose();
   }
 
   @override
@@ -89,7 +122,7 @@ class _VirtualStickState extends State<VirtualStick> {
       behavior: HitTestBehavior.translucent,
       onPointerDown: _down,
       onPointerMove: _move,
-      onPointerUp: _release,
+      onPointerUp: _up,
       onPointerCancel: _release,
       child: Stack(
         fit: StackFit.expand,

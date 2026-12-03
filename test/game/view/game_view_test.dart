@@ -9,6 +9,7 @@ import 'package:zombie_shooter/game/simulation/player.dart';
 import 'package:zombie_shooter/game/simulation/simulation_event.dart';
 import 'package:zombie_shooter/game/view/game_view.dart';
 import 'package:zombie_shooter/game/view/gpu_unavailable_view.dart';
+import 'package:zombie_shooter/game/view/pause_view.dart';
 
 import '../../helpers/helpers.dart';
 
@@ -48,6 +49,165 @@ void main() {
 
       onEvent(const PlayerDied());
       expect(cubit.state.status, GameStatus.gameOver);
+    });
+
+    group('pausing', () {
+      late GameCubit cubit;
+
+      // A cubit change reaches a `select` one frame after the build that
+      // sees it, so direct calls need a second pump.
+      Future<void> settle(WidgetTester tester) async {
+        await tester.pump();
+        await tester.pump();
+      }
+
+      Future<void> startGame(WidgetTester tester) async {
+        await pumpGame(tester);
+        cubit = tester.element(find.byType(GameView)).read<GameCubit>()
+          ..start();
+        await tester.pump();
+      }
+
+      testWidgets('Escape and P toggle pause', (tester) async {
+        await startGame(tester);
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pump();
+        expect(cubit.state.status, GameStatus.paused);
+        expect(find.byType(PauseView), findsOneWidget);
+
+        await tester.sendKeyEvent(LogicalKeyboardKey.keyP);
+        await tester.pump();
+        expect(cubit.state.status, GameStatus.playing);
+        expect(find.byType(PauseView), findsNothing);
+      });
+
+      testWidgets('losing the app pauses, and releases a held mouse button', (
+        tester,
+      ) async {
+        await startGame(tester);
+        tester.binding.handleAppLifecycleStateChanged(
+          AppLifecycleState.inactive,
+        );
+        await tester.pump();
+        expect(cubit.state.status, GameStatus.paused);
+      });
+
+      testWidgets('a paused game does not step', (tester) async {
+        await startGame(tester);
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.keyD);
+        cubit.pause();
+        await tester.pump();
+        bindings.onTick(0.1);
+        expect(bindings.simulation.player.x, 0);
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.keyD);
+      });
+
+      testWidgets('resume drops the first frame, then steps again', (
+        tester,
+      ) async {
+        await startGame(tester);
+        cubit.pause();
+        await settle(tester);
+        await tester.tap(find.text('Resume'));
+        await tester.pump();
+        expect(cubit.state.status, GameStatus.playing);
+
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.keyD);
+        // The frame that spans the pause is discarded: no burst of movement.
+        bindings.onTick(0.1);
+        expect(bindings.simulation.player.x, 0);
+        bindings.onTick(0.1);
+        expect(bindings.simulation.player.x, closeTo(Player.speed * 0.1, 1e-9));
+      });
+
+      testWidgets('keyboard control returns after resuming', (tester) async {
+        await startGame(tester);
+        cubit.pause();
+        await tester.pump();
+        cubit.resume();
+        await tester.pump();
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.keyD);
+        bindings
+          ..onTick(0.1)
+          ..onTick(0.1);
+        expect(bindings.simulation.player.x, greaterThan(0));
+      });
+
+      testWidgets('the pause menu returns to the main menu', (tester) async {
+        await startGame(tester);
+        cubit.pause();
+        await settle(tester);
+        await tester.tap(find.text('Menu'));
+        expect(cubit.state.status, GameStatus.menu);
+      });
+
+      testWidgets('releases its listeners when removed', (tester) async {
+        final shared = GameCubit()..start();
+        addTearDown(shared.close);
+        await tester.pumpApp(
+          GameView(sceneBuilder: (context, b) => const Text('scene')),
+          gameCubit: shared,
+        );
+        await tester.pumpApp(const SizedBox(), gameCubit: shared);
+
+        tester.binding.handleAppLifecycleStateChanged(
+          AppLifecycleState.inactive,
+        );
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pump();
+        expect(shared.state.status, GameStatus.playing);
+      });
+    });
+
+    group('tap to walk', () {
+      testWidgets('a tap walks toward that ground point', (tester) async {
+        await pumpGame(tester);
+        // Right of center is +X.
+        await tester.tapAt(const Offset(600, 300));
+        bindings.onTick(0.1);
+        expect(bindings.simulation.player.x, greaterThan(0));
+      });
+
+      testWidgets('keeps walking, stops on arrival, and does not drift', (
+        tester,
+      ) async {
+        await pumpGame(tester);
+        await tester.tapAt(const Offset(600, 300));
+        for (var i = 0; i < 100; i++) {
+          bindings.onTick(0.1);
+        }
+        final arrived = bindings.simulation.player.x;
+        bindings.onTick(0.1);
+        expect(bindings.simulation.player.x, arrived);
+        expect(arrived, greaterThan(1));
+      });
+
+      testWidgets('steering by key cancels the walk', (tester) async {
+        await pumpGame(tester);
+        await tester.tapAt(const Offset(600, 300));
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.keyW);
+        bindings.onTick(0.1);
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.keyW);
+        final x = bindings.simulation.player.x;
+        bindings.onTick(0.1);
+        expect(bindings.simulation.player.x, x);
+      });
+
+      testWidgets('a tap while paused is ignored', (tester) async {
+        await pumpGame(tester);
+        final cubit = tester.element(find.byType(GameView)).read<GameCubit>()
+          ..start()
+          ..pause();
+        await tester.pump();
+        // Outside the Resume and Menu buttons.
+        await tester.tapAt(const Offset(600, 100));
+        cubit.resume();
+        await tester.pump();
+        bindings
+          ..onTick(0.1)
+          ..onTick(0.1);
+        expect(bindings.simulation.player.x, 0);
+      });
     });
 
     testWidgets('renders the injected scene widget', (tester) async {

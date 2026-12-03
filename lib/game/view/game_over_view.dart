@@ -18,7 +18,13 @@ class GameOverView extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(l10n.gameOverTitle, style: textTheme.displayMedium),
+              // A live region is announced as soon as it appears, so a screen
+              // reader tells the player the run has ended.
+              Semantics(
+                header: true,
+                liveRegion: true,
+                child: Text(l10n.gameOverTitle, style: textTheme.displayMedium),
+              ),
               const SizedBox(height: 12),
               Text(l10n.finalScoreLabel(score), style: textTheme.titleLarge),
               const SizedBox(height: 24),

@@ -30,13 +30,16 @@ class Hud extends StatelessWidget {
           ),
           child: Padding(
             padding: const EdgeInsets.all(12),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(l10n.scoreLabel(score), style: style),
-                Text(l10n.healthLabel(health), style: style),
-              ],
+            // One node, so a screen reader reads score and health together.
+            child: MergeSemantics(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(l10n.scoreLabel(score), style: style),
+                  Text(l10n.healthLabel(health), style: style),
+                ],
+              ),
             ),
           ),
         ),

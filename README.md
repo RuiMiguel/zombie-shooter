@@ -35,6 +35,54 @@ _\*Zombie Shooter works on iOS, Android, Web, and Windows._
 
 ---
 
+## How the game is built 🧟
+
+This is a learning sample for [flutter_scene](https://pub.dev/packages/flutter_scene) 0.24, built from primitive shapes only (no model files). Each milestone is one commit, and `docs/walkthrough/` has a detailed write-up of every one.
+
+The architecture is one idea: **a pure-Dart simulation, drawn by a scene**.
+
+```
+input devices -> InputSnapshot -> Simulation.step(dt) -> events -> GameCubit -> UI
+                                       |
+                                       +-> positions -> scene Nodes (SceneView.onTick)
+```
+
+- `lib/game/simulation/` has the rules and imports no Flutter or flutter_scene, so it is unit tested without a GPU.
+- `lib/game/view/` owns the scene and copies simulation positions onto nodes.
+- `GameCubit` holds only coarse state (menu, playing, paused, game over, score, health). Per-frame data never goes through bloc.
+
+| Milestone | Commit | What it teaches |
+| --- | --- | --- |
+| 0. Setup | `feat: platform and dependency setup` | Enabling Flutter GPU per platform, a fallback when it is missing |
+| 1. Spinning cube | `feat: spinning cube` | `Scene`, `Node`, `Mesh`, camera, `Component.update` |
+| 2. Lighting | `feat: lighting and materials` | `DirectionalLight`, lit versus unlit materials |
+| 3. Movement | `feat: player movement` | Simulation versus scene, frame clock, keyboard and touch stick |
+| 4. Shooting | `feat: shooting` | Pixel to ray to ground, one node per bullet |
+| 5. Zombies | `feat: zombies and collisions` | Spawning, circle collisions, events |
+| 6. Game loop | `feat: game loop and hud` | Cubit, menu, HUD, restart |
+| 7. Polish | this commit | Pause, accessibility, tap to walk |
+
+### Controls
+
+- **Keyboard and mouse:** WASD or arrows to move, hold the mouse button to shoot at the pointer, Esc or P to pause.
+- **Touch:** drag to move (a floating stick) and the game auto-fires at the nearest zombie while a finger is down. Tap the ground to walk there.
+
+### GPU setup per platform
+
+flutter_scene renders through Flutter GPU on Impeller, which is opt-in. This project already sets the flags; if you create another app, you need them too.
+
+| Platform | Flag |
+| --- | --- |
+| macOS, iOS | `FLTEnableFlutterGPU` = `true` in `Info.plist` |
+| Android | `io.flutter.embedding.android.EnableFlutterGPU` meta-data in `AndroidManifest.xml` |
+| Windows | `project.set_enable_flutter_gpu(true)` in `runner/main.cpp` |
+| Linux | `fl_dart_project_set_enable_flutter_gpu(project, TRUE)` in `my_application.cc` (not verified) |
+| Web | none. There is no `lib/main.dart`, so pass a target: `flutter run -d chrome -t lib/main_development.dart` |
+
+If the engine cannot start, the game shows a localized message instead of crashing.
+
+---
+
 ## Running Tests 🧪
 
 To run all unit and widget tests use the following command:

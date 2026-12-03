@@ -132,7 +132,7 @@ lib/
 
 ### Phase 8: Pause, accessibility and docs (milestone 6b)
 
-- **Status:** Not started
+- **Status:** Done
 - **Scope:** Pause on Esc/`P` and `AppLifecycleListener`; pause overlay; checklist of disposed resources on restart and close (lifecycle listener, `FocusNode`, key handlers, event subscription, scene nodes), each tested. Accessibility: `Semantics` for HUD and a game-over announcement; keyboard-navigable menu; 48 dp tap targets; a non-drag movement alternative for touch (tap a ground point to walk toward it); HUD contrast over the scene; works at text scale 2.0. README milestone guide.
 - **Files touched:** `lib/game/cubit/*.dart`, `lib/game/view/{pause_view,hud,game_view,virtual_stick}.dart`, `lib/game/simulation/simulation.dart`, `lib/l10n/arb/app_{en,es}.arb`, `README.md`, `test/game/**`
 - **Acceptance criteria:** Pausing stops stepping and resume produces no zombie burst (`FrameClock` test); widget tests pass `androidTapTargetGuideline` and `labeledTapTargetGuideline`; semantics assertions cover HUD and game-over; resources are released on restart and close; README explains each milestone and per-platform GPU setup.

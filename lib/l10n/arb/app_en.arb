@@ -50,5 +50,13 @@
     "backToMenu": "Menu",
     "@backToMenu": {
         "description": "Button that returns to the menu"
+    },
+    "pausedTitle": "Paused",
+    "@pausedTitle": {
+        "description": "Heading of the pause overlay"
+    },
+    "resumeGame": "Resume",
+    "@resumeGame": {
+        "description": "Button that resumes a paused run"
     }
 }

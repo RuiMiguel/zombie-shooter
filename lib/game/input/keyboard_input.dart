@@ -53,9 +53,17 @@ class KeyboardMovement {
 /// Feeds key events into a [KeyboardMovement] and clears it when focus or the
 /// app is lost.
 class KeyboardInput extends StatefulWidget {
-  const new({required this.movement, required this.child, super.key});
+  const new({
+    required this.movement,
+    required this.focusNode,
+    required this.child,
+    super.key,
+  });
 
   final KeyboardMovement movement;
+
+  /// Owned by the caller, so it can take focus back after an overlay closes.
+  final FocusNode focusNode;
   final Widget child;
 
   @override
@@ -81,6 +89,7 @@ class _KeyboardInputState extends State<KeyboardInput> {
   @override
   Widget build(BuildContext context) {
     return Focus(
+      focusNode: widget.focusNode,
       autofocus: true,
       onKeyEvent: (node, event) => widget.movement.handle(event)
           ? KeyEventResult.handled

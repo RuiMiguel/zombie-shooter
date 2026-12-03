@@ -196,6 +196,41 @@ void main() {
     });
   });
 
+  group('Simulation walkTo', () {
+    const toRight = InputSnapshot(walkTo: (x: 10.0, z: 0.0));
+
+    test('walks toward the target at Player.speed', () {
+      final simulation = Simulation()..step(0.5, toRight);
+      expect(simulation.player.x, closeTo(Player.speed * 0.5, 1e-9));
+      expect(simulation.player.z, closeTo(0, 1e-9));
+    });
+
+    test('stops exactly on the target instead of overshooting', () {
+      final simulation = Simulation()
+        ..step(1, toRight)
+        ..step(1, toRight)
+        ..step(1, toRight);
+      expect(simulation.player.x, closeTo(10, 1e-9));
+    });
+
+    test('does nothing when already on the target', () {
+      final simulation = Simulation(player: Player(x: 10))..step(0.5, toRight);
+      expect(simulation.player.x, 10);
+    });
+
+    test('keys or stick override the target', () {
+      final simulation = Simulation()
+        ..step(0.5, const InputSnapshot(moveZ: 1, walkTo: (x: 10.0, z: 0.0)));
+      expect(simulation.player.x, 0);
+      expect(simulation.player.z, closeTo(Player.speed * 0.5, 1e-9));
+    });
+
+    test('a zero step does not move or divide by zero', () {
+      final simulation = Simulation()..step(0, toRight);
+      expect(simulation.player.x, 0);
+    });
+  });
+
   group('Simulation zombies', () {
     late List<SimulationEvent> events;
 
