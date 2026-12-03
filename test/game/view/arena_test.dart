@@ -64,8 +64,14 @@ void main() {
       expect(light.direction.normalized().y, lessThan(-0.8));
     });
 
-    test('does not cast shadows', () {
-      expect(buildArenaLight().castsShadow, isFalse);
+    test('casts shadows', () {
+      expect(buildArenaLight().castsShadow, isTrue);
+    });
+  });
+
+  group('buildPlayerLight', () {
+    test('has a finite range', () {
+      expect(buildPlayerLight().range, greaterThan(0));
     });
   });
 }

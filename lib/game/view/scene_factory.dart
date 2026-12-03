@@ -60,7 +60,7 @@ class _GameSceneState extends State<_GameScene> {
       await Scene.initializeStaticResources();
       final player = _shape(
         CapsuleGeometry(radius: Player.radius, height: playerCapsuleHeight),
-        _lit(Vector4(0.2, 0.4, 0.9, 1)),
+        _lit(Vector4(0.2, 0.4, 0.9, 1), roughness: 0.35),
       );
       // One mesh shared by every bullet node: geometry and material are GPU
       // resources, so they are created once, not per shot.
@@ -80,7 +80,13 @@ class _GameSceneState extends State<_GameScene> {
         for (final type in ZombieType.values)
           type: Mesh(
             CapsuleGeometry(radius: type.radius, height: type.height),
-            _lit(_zombieColors[type]!),
+            _lit(
+              _zombieColors[type]!,
+              roughness: 0.75,
+              // A faint glow of the same hue keeps zombies readable in the
+              // dark.
+              emissive: _zombieColors[type]! * 0.15,
+            ),
           ),
       };
       final zombieNodes = ZombieNodes(
@@ -89,6 +95,9 @@ class _GameSceneState extends State<_GameScene> {
         onRemove: scene.remove,
         place: syncZombieNode,
       );
+      // A light is a component: attach it to a node and it follows that node.
+      player.addComponent(PointLightComponent(buildPlayerLight()));
+      _setAtmosphere(scene);
       scene
         // A scene can hold one light directly. It lights every lit material.
         ..directionalLight = buildArenaLight()
@@ -100,7 +109,7 @@ class _GameSceneState extends State<_GameScene> {
           CuboidGeometry(
             Vector3(wall.halfWidth * 2, wallHeight, wall.halfDepth * 2),
           ),
-          _lit(Vector4(0.45, 0.45, 0.5, 1)),
+          _lit(Vector4(0.45, 0.45, 0.5, 1), roughness: 0.9),
         );
         syncWallNode(node, wall);
         scene.add(node);
@@ -122,16 +131,37 @@ class _GameSceneState extends State<_GameScene> {
     }
   }
 
+  /// Dims the default ambient light and adds a thin dark fog, so the sun and
+  /// the player's light do most of the lighting and the arena edges fade out.
+  void _setAtmosphere(Scene scene) {
+    scene
+      // Image-based lighting is the ambient term: lower means darker shadows.
+      ..environmentIntensity = 0.5
+      // ACES gives a filmic roll-off for bright highlights.
+      ..toneMapping = ToneMappingMode.aces;
+    scene.fog
+      ..enabled = true
+      ..mode = FogMode.exponential
+      ..color = Vector3(0.04, 0.05, 0.07)
+      ..density = 0.012;
+  }
+
   /// A physically based material for a non-metal.
   ///
   /// `metallicFactor` defaults to 1.0 (a mirror-like metal), which looks black
   /// without an environment to reflect. Set it to 0 for plastic, wood or skin.
   /// `roughnessFactor` blurs highlights: 0 is glossy, 1 is matte.
-  PhysicallyBasedMaterial _lit(Vector4 color) {
-    return PhysicallyBasedMaterial()
+  PhysicallyBasedMaterial _lit(
+    Vector4 color, {
+    double roughness = 0.6,
+    Vector4? emissive,
+  }) {
+    final material = PhysicallyBasedMaterial()
       ..baseColorFactor = color
       ..metallicFactor = 0
-      ..roughnessFactor = 0.6;
+      ..roughnessFactor = roughness;
+    if (emissive != null) material.emissiveFactor = emissive;
+    return material;
   }
 
   /// A node that draws [geometry] with [material].
@@ -143,7 +173,7 @@ class _GameSceneState extends State<_GameScene> {
   Node _ground() {
     return _shape(
       PlaneGeometry(width: arenaSize, depth: arenaSize),
-      _lit(Vector4(0.25, 0.3, 0.25, 1)),
+      _lit(Vector4(0.25, 0.3, 0.25, 1), roughness: 0.95),
     );
   }
 

@@ -64,6 +64,7 @@ input devices -> InputSnapshot -> Simulation.step(dt) -> events -> GameCubit -> 
 | 7. Polish | `feat: pause, accessibility and docs` | Pause, accessibility, tap to walk |
 | 8. Hittable | `refactor: hittable mixin and walls` | Behaviour mixins for collisions, walls |
 | 9. Zombie types | `feat: zombie types` | Basic, fast and brute zombies from one `ZombieType` enum |
+| 10. Lights and materials | `feat: lights and materials` | Shadows, a player point light, fog, roughness and emissive |
 
 ### Controls
 

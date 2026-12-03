@@ -33,10 +33,25 @@ PerspectiveCamera buildArenaCamera() {
 /// A directional light has a direction but no position, like the sun: every
 /// surface receives parallel rays. `direction` is the way the light travels,
 /// here mostly downward and slightly toward +X and +Z, so the side of each
-/// shape facing -X and -Z stays darker. Shadows are off (`castsShadow` is
-/// false by default); they add cost and are not needed here.
+/// shape facing -X and -Z stays darker. The color is a warm white, and
+/// `castsShadow` makes walls, zombies and the player throw shadows on the
+/// ground. Only the first `shadowMaxDistance` units from the camera get
+/// shadows, which covers the whole arena and keeps the shadow map sharp.
 DirectionalLight buildArenaLight() {
-  return DirectionalLight(direction: Vector3(0.4, -1, 0.3), intensity: 3);
+  return DirectionalLight(
+    direction: Vector3(0.4, -1, 0.3),
+    color: Vector3(1, 0.9, 0.75),
+    intensity: 2.5,
+    castsShadow: true,
+    shadowMaxDistance: 60,
+  );
+}
+
+/// A cool light that travels with the player: a [PointLight] shines in every
+/// direction from one position and fades with distance. `range` is where its
+/// light reaches zero, so nothing farther than that is lit by it.
+PointLight buildPlayerLight() {
+  return PointLight(color: Vector3(0.5, 0.7, 1), intensity: 12, range: 9);
 }
 
 /// The ground point under a screen position, or null if the view does not
