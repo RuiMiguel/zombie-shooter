@@ -1,5 +1,7 @@
+import 'package:zombie_shooter/game/simulation/hittable.dart';
+
 /// A bullet. Mutable for the same reason as `Player`: it updates every frame.
-class Projectile {
+class Projectile with Hittable {
   new({
     required this.x,
     required this.z,
@@ -16,10 +18,39 @@ class Projectile {
   /// Collision radius in world units.
   static const radius = 0.15;
 
+  @override
   double x;
+  @override
   double z;
   final double velocityX;
   final double velocityZ;
+
+  /// Health a bullet takes from what it hits.
+  static const damage = 1;
+
+  bool _spent = false;
+
+  /// Whether it has hit something and is used up.
+  bool get isSpent => _spent;
+
+  @override
+  HitLayer get layer => HitLayer.projectile;
+
+  @override
+  double get hitRadius => radius;
+
+  @override
+  int get hitDamage => damage;
+
+  @override
+  bool get isActive => !_spent;
+
+  /// A bullet stops at the first thing it hits.
+  @override
+  bool get hitsOnce => true;
+
+  @override
+  void onHit(Hittable other) => _spent = true;
 
   /// Seconds since it was fired.
   double age = 0;

@@ -2,6 +2,7 @@ import 'package:flutter_scene/scene.dart';
 import 'package:vector_math/vector_math.dart';
 import 'package:zombie_shooter/game/simulation/player.dart';
 import 'package:zombie_shooter/game/simulation/projectile.dart';
+import 'package:zombie_shooter/game/simulation/wall.dart';
 import 'package:zombie_shooter/game/simulation/zombie.dart';
 
 /// Length of the straight middle of the player's capsule body. The total
@@ -24,6 +25,15 @@ void syncPlayerNode(Node node, Player player) {
 /// Copies a projectile's simulation position onto its scene [node].
 void syncProjectileNode(Node node, Projectile projectile) {
   node.position = Vector3(projectile.x, projectileHeight, projectile.z);
+}
+
+/// Height of the walls: taller than the bullets fly ([projectileHeight]), so
+/// a wall visibly stops a shot.
+const wallHeight = 2.0;
+
+/// Places a wall's scene [node]. Walls never move, so this runs once.
+void syncWallNode(Node node, Wall wall) {
+  node.position = Vector3(wall.x, wallHeight / 2, wall.z);
 }
 
 /// Copies a zombie's simulation position onto its scene [node]. Like the

@@ -1,6 +1,7 @@
 import 'package:flutter_scene/scene.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zombie_shooter/game/simulation/player.dart';
+import 'package:zombie_shooter/game/simulation/wall.dart';
 import 'package:zombie_shooter/game/simulation/zombie.dart';
 import 'package:zombie_shooter/game/view/entity_nodes.dart';
 
@@ -25,6 +26,17 @@ void main() {
       syncPlayerNode(node, player);
       expect(node.position.x, 5);
       expect(node.position.z, 6);
+    });
+  });
+
+  group('syncWallNode', () {
+    test('stands the wall on the ground at its position', () {
+      final node = Node();
+      syncWallNode(node, const Wall(x: 4, z: -3, halfWidth: 2, halfDepth: 1));
+      final position = node.position;
+      expect(position.x, 4);
+      expect(position.z, -3);
+      expect(position.y, wallHeight / 2);
     });
   });
 

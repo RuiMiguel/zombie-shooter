@@ -82,6 +82,17 @@ class _GameSceneState extends State<_GameScene> {
         ..directionalLight = buildArenaLight()
         ..add(_ground())
         ..add(player);
+      // Walls never move: build each node once, from the simulation's list.
+      for (final wall in widget.bindings.simulation.walls) {
+        final node = _shape(
+          CuboidGeometry(
+            Vector3(wall.halfWidth * 2, wallHeight, wall.halfDepth * 2),
+          ),
+          _lit(Vector4(0.45, 0.45, 0.5, 1)),
+        );
+        syncWallNode(node, wall);
+        scene.add(node);
+      }
       if (!mounted) {
         scene.dispose();
         return;

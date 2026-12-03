@@ -1,6 +1,10 @@
+import 'dart:math' as math;
+
+import 'package:zombie_shooter/game/simulation/hittable.dart';
+
 /// The player's state. Intentionally mutable: it is updated at 60 Hz by the
 /// simulation, where allocating a new object per frame would be wasteful.
-class Player {
+class Player with Hittable {
   new({this.x = 0, this.z = 0});
 
   /// Movement speed in world units per second.
@@ -12,11 +16,42 @@ class Player {
   /// Health at the start of a run.
   static const maxHealth = 100;
 
+  /// Seconds the player cannot be hurt again after a hit.
+  static const invulnerability = 0.5;
+
   /// Remaining health; the player dies at 0.
   int health = maxHealth;
 
+  double _invulnerable = 0;
+
+  /// Counts the invulnerability window down by [dt] seconds.
+  void tick(double dt) => _invulnerable = math.max(0, _invulnerable - dt);
+
+  @override
+  HitLayer get layer => HitLayer.player;
+
+  @override
+  double get hitRadius => radius;
+
+  /// Anything that hurts the player does so once per invulnerability window,
+  /// however many things touch at once.
+  @override
+  void onHit(Hittable other) {
+    if (_invulnerable > 0 || other.hitDamage == 0) return;
+    health = math.max(0, health - other.hitDamage);
+    _invulnerable = invulnerability;
+  }
+
+  @override
+  void pushOut(double dx, double dz) {
+    x += dx;
+    z += dz;
+  }
+
   /// Position on the ground plane. The simulation is 2D: Y (up) is a rendering
   /// concern.
+  @override
   double x;
+  @override
   double z;
 }

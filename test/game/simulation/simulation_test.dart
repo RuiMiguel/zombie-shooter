@@ -1,12 +1,14 @@
 import 'dart:math' as math;
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zombie_shooter/game/simulation/collisions.dart';
 import 'package:zombie_shooter/game/simulation/input_snapshot.dart';
 import 'package:zombie_shooter/game/simulation/player.dart';
 import 'package:zombie_shooter/game/simulation/projectile.dart';
 import 'package:zombie_shooter/game/simulation/simulation.dart';
 import 'package:zombie_shooter/game/simulation/simulation_event.dart';
 import 'package:zombie_shooter/game/simulation/spawner.dart';
+import 'package:zombie_shooter/game/simulation/wall.dart';
 import 'package:zombie_shooter/game/simulation/zombie.dart';
 
 void main() {
@@ -279,10 +281,7 @@ void main() {
     test('a zombie touching the player hurts them once per window', () {
       final simulation = world([Zombie(x: 0.5, z: 0), Zombie(x: -0.5, z: 0)])
         ..step(0.01, InputSnapshot.idle);
-      expect(
-        simulation.player.health,
-        Player.maxHealth - Simulation.contactDamage,
-      );
+      expect(simulation.player.health, Player.maxHealth - Zombie.contactDamage);
       expect(events.whereType<PlayerHit>(), hasLength(1));
       expect((events.single as PlayerHit).remainingHealth, 90);
     });
@@ -290,7 +289,7 @@ void main() {
     test('hits again after the invulnerability window', () {
       final simulation = world([Zombie(x: 0.5, z: 0)])
         ..step(0.01, InputSnapshot.idle)
-        ..step(Simulation.invulnerability - 0.1, InputSnapshot.idle);
+        ..step(Player.invulnerability - 0.1, InputSnapshot.idle);
       expect(events.whereType<PlayerHit>(), hasLength(1));
       simulation.step(0.2, InputSnapshot.idle);
       expect(events.whereType<PlayerHit>(), hasLength(2));
@@ -307,7 +306,7 @@ void main() {
     test('PlayerDied fires once and stepping then stops', () {
       final simulation = world([Zombie(x: 0.5, z: 0)]);
       for (var i = 0; i < 40; i++) {
-        simulation.step(Simulation.invulnerability + 0.01, InputSnapshot.idle);
+        simulation.step(Player.invulnerability + 0.01, InputSnapshot.idle);
       }
       expect(simulation.isOver, isTrue);
       expect(simulation.player.health, 0);
@@ -315,7 +314,7 @@ void main() {
       expect(events.last, isA<PlayerDied>());
       expect(
         events.whereType<PlayerHit>(),
-        hasLength(Player.maxHealth ~/ Simulation.contactDamage),
+        hasLength(Player.maxHealth ~/ Zombie.contactDamage),
       );
 
       final before = simulation.zombies.single.x;
@@ -328,6 +327,63 @@ void main() {
       final simulation = Simulation(zombies: [Zombie(x: 0.5, z: 0)])
         ..step(0.01, InputSnapshot.idle);
       expect(simulation.player.health, 90);
+    });
+  });
+
+  group('Simulation walls', () {
+    const wall = Wall(x: 3, z: 0, halfWidth: 0.5, halfDepth: 3);
+
+    test('exposes its walls, which cannot be changed', () {
+      final simulation = Simulation(walls: const [wall]);
+      expect(simulation.walls, [wall]);
+      expect(simulation.walls.clear, throwsUnsupportedError);
+    });
+
+    test('the arena has walls clear of the player start', () {
+      final simulation = Simulation(walls: arenaWalls);
+      for (final arenaWall in arenaWalls) {
+        expect(overlapOf(simulation.player, arenaWall), isNull);
+      }
+    });
+
+    test('the player cannot walk into a wall', () {
+      final simulation = Simulation(walls: const [wall]);
+      for (var i = 0; i < 20; i++) {
+        simulation.step(0.1, const InputSnapshot(moveX: 1));
+      }
+      expect(
+        simulation.player.x,
+        lessThanOrEqualTo(wall.x - wall.halfWidth - Player.radius + 1e-9),
+      );
+    });
+
+    test('a wall stops a bullet before the zombie behind it', () {
+      final events = <SimulationEvent>[];
+      final simulation = Simulation(
+        walls: const [wall],
+        zombies: [Zombie(x: 6, z: 0)],
+        onEvent: events.add,
+      )..step(0.1, const InputSnapshot(firing: true, aim: (x: 9.0, z: 0.0)));
+      for (var i = 0; i < 8; i++) {
+        simulation.step(0.05, InputSnapshot.idle);
+      }
+      expect(simulation.projectiles, isEmpty);
+      expect(events.whereType<ZombieKilled>(), isEmpty);
+      expect(simulation.zombies, hasLength(1));
+    });
+
+    test('a zombie is held back by a wall', () {
+      final simulation = Simulation(
+        walls: const [wall],
+        zombies: [Zombie(x: 6, z: 0)],
+      );
+      for (var i = 0; i < 30; i++) {
+        simulation.step(0.1, InputSnapshot.idle);
+      }
+      expect(
+        simulation.zombies.single.x,
+        greaterThanOrEqualTo(wall.x + wall.halfWidth + Zombie.radius - 1e-9),
+      );
     });
   });
 }

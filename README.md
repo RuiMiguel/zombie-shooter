@@ -49,6 +49,7 @@ input devices -> InputSnapshot -> Simulation.step(dt) -> events -> GameCubit -> 
 
 - `lib/game/simulation/` has the rules and imports no Flutter or flutter_scene, so it is unit tested without a GPU.
 - `lib/game/view/` owns the scene and copies simulation positions onto nodes.
+- Things that can be hit mix in `Hittable` (zombie, bullet, player, wall); `Collisions` pairs layers and the thing hit decides what a hit means.
 - `GameCubit` holds only coarse state (menu, playing, paused, game over, score, health). Per-frame data never goes through bloc.
 
 | Milestone | Commit | What it teaches |
@@ -61,6 +62,7 @@ input devices -> InputSnapshot -> Simulation.step(dt) -> events -> GameCubit -> 
 | 5. Zombies | `feat: zombies and collisions` | Spawning, circle collisions, events |
 | 6. Game loop | `feat: game loop and hud` | Cubit, menu, HUD, restart |
 | 7. Polish | `feat: pause, accessibility and docs` | Pause, accessibility, tap to walk |
+| 8. Hittable | `refactor: hittable mixin and walls` | Behaviour mixins for collisions, walls |
 
 ### Controls
 

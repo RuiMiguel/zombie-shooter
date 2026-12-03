@@ -88,6 +88,7 @@ class _GameViewState extends State<GameView> {
     _cubit = context.read<GameCubit>();
     _simulation = Simulation(
       spawner: Spawner(arenaSize: arenaSize),
+      walls: arenaWalls,
       onEvent: (event) => switch (event) {
         ZombieKilled(:final points) => _cubit.zombieKilled(points),
         PlayerHit(:final remainingHealth) => _cubit.playerHit(remainingHealth),
