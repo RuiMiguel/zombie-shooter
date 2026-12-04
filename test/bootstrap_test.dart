@@ -3,13 +3,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zombie_shooter/bootstrap.dart';
 
-class _Counter extends Cubit<int> {
-  new() : super(0);
-
-  void increment() => emit(state + 1);
-
-  void fail() => addError(StateError('boom'), StackTrace.empty);
-}
+import 'helpers/helpers.dart';
 
 void main() {
   group('AppBlocObserver', () {
@@ -18,7 +12,7 @@ void main() {
       Bloc.observer = const AppBlocObserver();
       addTearDown(() => Bloc.observer = previous);
 
-      final counter = _Counter();
+      final counter = CounterCubit();
       addTearDown(counter.close);
       counter
         ..increment()
