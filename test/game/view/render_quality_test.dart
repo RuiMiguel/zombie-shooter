@@ -4,7 +4,7 @@ import 'package:zombie_shooter/game/view/render_quality.dart';
 
 void main() {
   group('RenderQuality.forPlatform', () {
-    test('phones draw at a lower pixel ratio and 30 frames per second', () {
+    test('phones draw at a lower pixel ratio, with no frame cap', () {
       for (final platform in [
         TargetPlatform.android,
         TargetPlatform.iOS,
@@ -12,7 +12,7 @@ void main() {
       ]) {
         final quality = RenderQuality.forPlatform(platform);
         expect(quality.maxPixelRatio, 1.5);
-        expect(quality.maxFrameRate, 30);
+        expect(quality.maxFrameRate, isNull);
       }
     });
 

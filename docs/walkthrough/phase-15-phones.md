@@ -37,11 +37,11 @@ Side effects of a higher camera: things are smaller on screen, and the exponenti
 
 | Platform | `maxPixelRatio` | `maxFrameRate` |
 | --- | --- | --- |
-| Android, iOS, Fuchsia (including Chrome on a phone: on the web Flutter reports the platform of the browser) | 1.5 | 30 |
+| Android, iOS, Fuchsia (including Chrome on a phone: on the web Flutter reports the platform of the browser) | 1.5 | none (a 30 cap was tried first and is off while measuring) |
 | Everything else | 2 | none (every refresh) |
 
 - **Pixel ratio.** `SceneView` draws at the device pixel ratio by default, and a phone reports 3. That shades nine times the pixels of a plain screen, and the fill rate is what a phone's GPU is worst at. Capped at 1.5 it shades a quarter of that, and on a small screen the difference is hard to see. `pixelRatioFor(devicePixelRatio)` is `min(devicePixelRatio, maxPixelRatio)`.
-- **Frame rate.** `SceneView.maxFrameRate: 30` renders every second refresh on a 60 Hz screen. The simulation uses the real time between frames, so the game runs at the same speed, only drawn less often. It also saves battery.
+- **Frame rate.** `SceneView.maxFrameRate: 30` renders every second refresh on a 60 Hz screen. It is **off for now** (`RenderQuality.maxFrameRate` is null on phones) so the HUD shows what the device really manages; set it back in `RenderQuality.forPlatform` if the phone needs the headroom. The simulation uses the real time between frames, so the game runs at the same speed, only drawn less often. It also saves battery.
 
 `scene_factory.dart` passes both to `SceneView`. If a phone handles 60 fps comfortably, raise `maxFrameRate` in `RenderQuality.forPlatform`.
 
@@ -55,7 +55,7 @@ The `Hud` takes the counter and shows it as a third line under the score and hea
 - It is wrapped in `ExcludeSemantics`: it is a debugging aid, and a screen reader should not read "30 fps" with the score.
 - The counter is optional (`Hud(fps: ...)`), so a `Hud` built without one shows only score and health.
 
-With the 30 fps cap on a phone, a good reading is 30; a lower number is how much the device is struggling.
+Without a frame cap, a good reading is the display's refresh rate (60 on most phones); a lower number is how much the device is struggling.
 
 ## What to try next
 

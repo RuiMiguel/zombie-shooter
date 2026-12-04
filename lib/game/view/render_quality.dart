@@ -3,17 +3,18 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 
 /// How much the renderer is asked to do. A phone has many more pixels per
-/// inch than a monitor and far less GPU, so it draws fewer of them and fewer
-/// frames.
+/// inch than a monitor and far less GPU, so it draws fewer of them.
 class RenderQuality {
   const new({this.maxPixelRatio = 2, this.maxFrameRate});
 
-  /// The settings for [platform]: phones get a lower pixel ratio and 30 frames
-  /// per second, everything else draws at full speed.
+  /// The settings for [platform]: phones get a lower pixel ratio. Nothing is
+  /// capped in frame rate, so the HUD shows what the device really manages;
+  /// pass `maxFrameRate: 30` below to bring the cap back.
   factory forPlatform(TargetPlatform platform) {
     return switch (platform) {
-      TargetPlatform.android || TargetPlatform.iOS || TargetPlatform.fuchsia =>
-        const RenderQuality(maxPixelRatio: 1.5, maxFrameRate: 30),
+      TargetPlatform.android ||
+      TargetPlatform.iOS ||
+      TargetPlatform.fuchsia => const RenderQuality(maxPixelRatio: 1.5),
       _ => const RenderQuality(),
     };
   }
