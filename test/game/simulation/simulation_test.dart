@@ -359,7 +359,10 @@ void main() {
         Player.maxHealth - ZombieType.basic.contactDamage,
       );
       expect(events.whereType<PlayerHit>(), hasLength(1));
-      expect(events.whereType<PlayerHit>().single.remainingHealth, 90);
+      expect(
+        events.whereType<PlayerHit>().single.remainingHealth,
+        Player.maxHealth - ZombieType.basic.contactDamage,
+      );
     });
 
     test('a zombie touching the player is not harmed by it', () {
@@ -438,7 +441,8 @@ void main() {
 
     test('PlayerDied fires once and stepping then stops', () {
       final simulation = world([Zombie(x: 0.5, z: 0)]);
-      for (var i = 0; i < 40; i++) {
+      // One bite per invulnerability window until the player is dead.
+      while (!simulation.isOver) {
         simulation.step(Player.invulnerability + 0.01, InputSnapshot.idle);
       }
       expect(simulation.isOver, isTrue);
@@ -460,7 +464,10 @@ void main() {
     test('works without an event listener', () {
       final simulation = Simulation(zombies: [Zombie(x: 0.5, z: 0)])
         ..step(0.01, InputSnapshot.idle);
-      expect(simulation.player.health, 90);
+      expect(
+        simulation.player.health,
+        Player.maxHealth - ZombieType.basic.contactDamage,
+      );
     });
   });
 

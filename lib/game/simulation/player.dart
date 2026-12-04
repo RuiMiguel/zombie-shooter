@@ -14,7 +14,7 @@ class Player with Hittable {
   static const radius = 0.5;
 
   /// Health at the start of a run.
-  static const maxHealth = 100;
+  static const maxHealth = 10000;
 
   /// Seconds the player cannot be hurt again after a hit.
   static const invulnerability = 0.5;

@@ -57,7 +57,7 @@ void main() {
     testWidgets('shows the HUD over the scene', (tester) async {
       await pumpGame(tester);
       expect(find.text('Score: 0'), findsOneWidget);
-      expect(find.text('Health: 100'), findsOneWidget);
+      expect(find.text('Health: ${Player.maxHealth}'), findsOneWidget);
     });
 
     group('sound', () {
