@@ -33,15 +33,19 @@ A capsule looks the same from every side; a model does not. `Zombie.heading` (ra
 
 ## The model
 
-`tools/models/make_zombie.py` writes `assets/models/zombie.glb`: a low-poly zombie from six boxes (legs, torso, head, two arms held out front) with three materials. It needs only Python's standard library:
+`tools/models/blender_zombie.py` builds the zombie inside Blender and exports `assets/models/zombie.glb`. It runs without opening a window:
 
 ```bash
-python3 tools/models/make_zombie.py
+/Applications/Blender.app/Contents/MacOS/Blender -b -P tools/models/blender_zombie.py
 ```
 
-Blender was not installed here, so this script is a stand-in for a hand-made model. Its conventions are the ones a Blender export must follow: meters, +Y up, feet at y = 0, facing +Z, one material per color.
+Add `-- --render /tmp/zombie.png` to also write a preview image, or `-- --save tools/models/zombie.blend` to save a Blender file you can open and sculpt by hand. `tools/models/zombie.blend` is that file.
 
-## Making your own in Blender
+The zombie is about 1.6 m tall and made of tapered boxes and small cones with flat shading: big head, brown flat-top hair, heavy brow, glowing orange eyes (an emissive material), teal torn-hem shirt, dark trousers with a patch on one knee, and arms reaching forward with four fingers and a thumb on each hand. The script joins all parts of the same material into one mesh, so a zombie draws in about ten calls instead of seventy.
+
+It is a blocky, stylized take on a hand-modelled character, not a sculpted one. For a smoother look, open `zombie.blend` and edit it (subdivide, bevel, sculpt), then export as described below.
+
+## Editing it by hand in Blender
 
 1. Model at real size: about 1.6 m tall, origin at the feet, facing the **front view** (numpad 1, looking along +Y, so the model faces -Y).
 2. Give each color its own material with a Principled BSDF. Keep Metallic at 0.
@@ -53,6 +57,6 @@ Keep the polygon count low (a few thousand triangles at most for something that 
 
 ## Not verified
 
-- I did not see the model in the running game. The web build compiles and the hook converts the file, so it is a valid glTF. Whether it faces the way it walks, and whether 1.2 is the right scale, needs a look. If it walks backwards, change the heading by half a turn in `syncZombieNode`.
+- I rendered the model in Blender (workbench preview) but did not see it in the running game, so its in-game look, lighting and scale are unchecked. The web build compiles and the hook converts the file, so it is a valid glTF. Whether it faces the way it walks, and whether 1.2 is the right scale, needs a look. If it walks backwards, change the heading by half a turn in `syncZombieNode`.
 - The cloned model is not covered by tests: `scene_factory.dart` needs a GPU and is excluded from coverage. `heading` and the rotation in `syncZombieNode` are tested.
 - Only the web build was compiled here. The other platforms' converted assets come from the same hook, but were not built.
