@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_scene/scene.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vector_math/vector_math.dart';
@@ -15,6 +17,16 @@ void main() {
       expect(position.x, 3);
       expect(position.z, -4);
       expect(position.y, playerCapsuleHeight / 2 + Player.radius);
+    });
+
+    test('turns the node to the player heading', () {
+      final node = Node();
+      final player = Player()..heading = math.pi / 2;
+      syncPlayerNode(node, player);
+      final facing = node.localTransform.transformed3(Vector3(0, 0, 1))
+        ..sub(node.position);
+      expect(facing.x, closeTo(1, 1e-6));
+      expect(facing.z, closeTo(0, 1e-6));
     });
 
     test('follows the player as it moves', () {

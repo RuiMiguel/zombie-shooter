@@ -208,7 +208,9 @@ void main() {
       ) async {
         await pumpGame(tester);
         await tester.tapAt(const Offset(600, 300));
-        for (var i = 0; i < 100; i++) {
+        // Two seconds is plenty to arrive and too short for a spawned zombie
+        // (8 units away or more, at 3 units per second) to reach the player.
+        for (var i = 0; i < 20; i++) {
           bindings.onTick(0.1);
         }
         final arrived = bindings.simulation.player.x;

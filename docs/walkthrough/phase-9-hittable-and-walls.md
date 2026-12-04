@@ -14,7 +14,7 @@ Now each thing mixes in `Hittable` (`lib/game/simulation/hittable.dart`) and ans
 | `hitRadius`, `x`, `z` | its circle (walls are boxes, see below) |
 | `hitDamage` | health it takes from what it hits (zombie contact is 10, a bullet is 1, a wall is 0) |
 | `onHit(other)` | what a hit does to *it* |
-| `isActive`, `hitsOnce`, `blocksMovement`, `pushOut` | small switches with sensible defaults |
+| `isActive`, `hitsOnce`, `blocksMovement` (replaced by `solidity` in phase 13), `pushOut` | small switches with sensible defaults |
 
 What "being hit" means is decided by the thing hit:
 

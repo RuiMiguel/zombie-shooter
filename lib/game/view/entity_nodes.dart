@@ -19,7 +19,9 @@ const projectileHeight = 1.0;
 void syncPlayerNode(Node node, Player player) {
   const centerY = playerCapsuleHeight / 2 + Player.radius;
   // Assign through the setter: the `position` getter returns a copy.
-  node.position = Vector3(player.x, centerY, player.z);
+  node
+    ..position = Vector3(player.x, centerY, player.z)
+    ..rotation = Quaternion.axisAngle(Vector3(0, 1, 0), player.heading);
 }
 
 /// Copies a projectile's simulation position onto its scene [node].

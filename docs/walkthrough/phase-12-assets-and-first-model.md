@@ -25,7 +25,7 @@ final zombieModel = await loadScene('assets/models/zombie.glb');
 
 The model's origin is at its feet, but the simulation places nodes at capsule-center height. `_modelNode` wraps the model in a plain `Node` (the one `syncZombieNode` moves) and shifts the model down by that height, so it stands on the ground. It also scales the model by 1.2 to fill the collision circle.
 
-Only the basic zombie uses the model. Fast and brute are still colored capsules, because the model has fixed colors and a type's color is how you tell them apart. Tinting per type is a later step.
+At this point only the basic zombie uses the model; the others were still colored capsules. Every type has its own model now (see phase 13).
 
 ## Zombies now face where they walk
 
@@ -65,7 +65,9 @@ Cost: the zombie is now six nodes instead of one mesh, so fifty zombies are abou
 
 The helpers both scripts share are in `tools/models/common.py`: building shapes, joining parts, keying the walk and exporting. A new model script only describes its shapes and passes its pivots and walk numbers to `finish`.
 
-In the game, `scene_factory.dart` has two small maps: which `.glb` each zombie type uses, and how much to scale it (basic 1.2, brute 1.5). Types not in the first map, now only the fast one, stay capsules. Adding a model for a type is a new `.glb`, one line in each map, and nothing else.
+In the game, `scene_factory.dart` has two small maps: which `.glb` each zombie type uses, and how much to scale it. Adding a model for a type is a new `.glb`, one line in each map, and nothing else.
+
+**Update:** the Python scripts (`blender_zombie.py`, `blender_brute.py` and `common.py`) were later deleted. The `.blend` files in `tools/models/` are now the source of truth: open one in Blender, edit it and export the `.glb` as described below. Anything that says "run the script" above is how the first versions were made.
 
 ## Editing it by hand in Blender
 

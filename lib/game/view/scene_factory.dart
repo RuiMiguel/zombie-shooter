@@ -1,6 +1,4 @@
 // coverage:ignore-file
-// ignore_for_file: avoid_redundant_argument_values
-// (Defaults are spelled out on purpose: this sample teaches the engine's API.)
 // This is the only file that builds a real `SceneView`, which needs a GPU and
 // cannot run under `flutter test`.
 import 'dart:async';
@@ -32,29 +30,35 @@ class _GameScene extends StatefulWidget {
 }
 
 class _GameSceneState extends State<_GameScene> {
-  /// Body color of each zombie type that is a capsule (the fast one).
-  static final Map<ZombieType, Vector4> _zombieColors = {
-    ZombieType.fast: Vector4(0.95, 0.55, 0.1, 1),
-  };
-
-  /// Zombie types that are models made outside the game (see tools/models).
-  /// The others are capsules.
+  /// The model of each zombie type, made outside the game (see tools/models).
   static const Map<ZombieType, String> _zombieModelPaths = {
     ZombieType.basic: 'assets/models/zombie.glb',
+    ZombieType.fast: 'assets/models/fast.glb',
     ZombieType.brute: 'assets/models/brute.glb',
   };
 
   /// How much each model is scaled so it fills its collision circle: the
-  /// basic zombie is 1.6 m tall, the brute 1.75 m but much wider.
+  /// basic zombie is 1.6 m tall, the fast one 1 m and the brute 1.75 m but
+  /// much wider.
   static const Map<ZombieType, double> _zombieModelScales = {
     ZombieType.basic: 1.2,
-    ZombieType.brute: 1.5,
+    ZombieType.fast: 1.15,
+    ZombieType.brute: 1.8,
   };
+
+  /// How much the soldier model (1.75 m tall) is scaled: the same as the basic
+  /// zombie, so they stand about as tall.
+  static const double _playerModelScale = 1.2;
 
   final math.Random _random = math.Random();
 
   Scene? _scene;
   Node? _playerNode;
+
+  /// The soldier's walk clips, played only while the player is moving.
+  List<AnimationClip> _playerWalk = const [];
+  double _lastPlayerX = 0;
+  double _lastPlayerZ = 0;
   ProjectileNodes? _projectileNodes;
   ZombieNodes? _zombieNodes;
   Object? _error;
@@ -72,10 +76,13 @@ class _GameSceneState extends State<_GameScene> {
       // Geometry and materials use the engine's shader bundle, so wait for the
       // shared static resources before creating them.
       await Scene.initializeStaticResources();
-      final player = _shape(
-        CapsuleGeometry(radius: Player.radius, height: playerCapsuleHeight),
-        _lit(Vector4(0.2, 0.4, 0.9, 1), roughness: 0.35),
+      final player = _modelNode(
+        await loadScene('assets/models/player.glb'),
+        centerY: playerCapsuleHeight / 2 + Player.radius,
+        scale: _playerModelScale,
       );
+      // Unlike a zombie, the soldier stands still when the player does.
+      final playerWalk = _walkClips(player.children.single);
       // One mesh shared by every bullet node: geometry and material are GPU
       // resources, so they are created once, not per shot.
       final bulletMesh = Mesh(
@@ -88,33 +95,15 @@ class _GameSceneState extends State<_GameScene> {
         onRemove: scene.remove,
         place: syncProjectileNode,
       );
-      // Zombies without a model are capsules: one shared mesh per type, one
-      // node each.
-      final zombieMeshes = {
-        for (final type in ZombieType.values)
-          if (!_zombieModelPaths.containsKey(type))
-            type: Mesh(
-              CapsuleGeometry(radius: type.radius, height: type.height),
-              _lit(
-                _zombieColors[type]!,
-                roughness: 0.75,
-                // A faint glow of the same hue keeps zombies readable in the
-                // dark.
-                emissive: _zombieColors[type]! * 0.15,
-              ),
-            ),
-      };
-      // The others are models. `loadScene` reads the converted .glb; `clone`
-      // makes one copy per zombie, sharing its geometry and materials.
+      // `loadScene` reads the converted .glb; `clone` makes one copy per
+      // zombie, sharing its geometry and materials.
       final zombieModels = {
         for (final entry in _zombieModelPaths.entries)
           entry.key: await loadScene(entry.value),
       };
       final zombieNodes = ZombieNodes(
-        create: (zombie) => switch (zombieModels[zombie.type]) {
-          final model? => _modelNode(model.clone(), zombie.type),
-          null => Node(mesh: zombieMeshes[zombie.type]),
-        },
+        create: (zombie) =>
+            _zombieNode(zombieModels[zombie.type]!.clone(), zombie),
         onAdd: scene.add,
         onRemove: scene.remove,
         place: syncZombieNode,
@@ -145,6 +134,7 @@ class _GameSceneState extends State<_GameScene> {
       setState(() {
         _scene = scene;
         _playerNode = player;
+        _playerWalk = playerWalk;
         _projectileNodes = projectileNodes;
         _zombieNodes = zombieNodes;
       });
@@ -155,31 +145,54 @@ class _GameSceneState extends State<_GameScene> {
     }
   }
 
-  /// Wraps [model] (feet at its origin) in a node placed like a capsule, so
-  /// `syncZombieNode` can move and turn it like any other zombie.
-  Node _modelNode(Node model, ZombieType type) {
-    final centerY = type.height / 2 + type.radius;
+  /// Wraps [model] (feet at its origin) in a node placed like a capsule whose
+  /// center is [centerY] above the ground, so `syncZombieNode` and
+  /// `syncPlayerNode` can move and turn it like any other entity.
+  Node _modelNode(
+    Node model, {
+    required double centerY,
+    required double scale,
+  }) {
     model
       ..position = Vector3(0, -centerY, 0)
       // The model's front ends up facing -Z in the scene, opposite to the
       // heading convention (0 looks along +Z), so turn it half a turn.
       ..rotation = Quaternion.axisAngle(Vector3(0, 1, 0), math.pi)
-      ..scale = Vector3.all(_zombieModelScales[type]!);
-    _playWalk(model);
+      ..scale = Vector3.all(scale);
     return Node()..add(model);
   }
 
-  /// Starts the walk cycle that is stored inside the .glb (legs, arms and jaw
-  /// keyframed in Blender). The engine advances it every frame; nothing here
-  /// moves a limb. Each zombie starts at a random point of the cycle so they
-  /// do not all step in unison.
-  void _playWalk(Node model) {
-    final walk = model.parsedAnimations.firstOrNull;
-    if (walk == null) return;
-    model.createAnimationClip(walk)
-      ..loop = true
-      ..playbackTime = _random.nextDouble() * walk.endTime
-      ..play();
+  /// A zombie: its model, walking from a random point of the cycle so they do
+  /// not all step in unison.
+  Node _zombieNode(Node model, Zombie zombie) {
+    final type = zombie.type;
+    final node = _modelNode(
+      model,
+      centerY: type.height / 2 + type.radius,
+      scale: _zombieModelScales[type]!,
+    );
+    for (final clip in _walkClips(model, startAt: _random.nextDouble())) {
+      clip.play();
+    }
+    return node;
+  }
+
+  /// Creates a looping clip for each animation stored inside the .glb (legs,
+  /// arms and jaw keyframed in Blender), paused. The engine advances playing
+  /// clips every frame; nothing here moves a limb. [startAt] (0 to 1) is how
+  /// far into the cycle they start, the same in every clip so the parts stay
+  /// in step with each other.
+  ///
+  /// Blender can export one animation per object (`arm_lAction`,
+  /// `leg_rAction`, ...) instead of a single one, so every animation in the
+  /// file gets a clip, not just the first.
+  List<AnimationClip> _walkClips(Node model, {double startAt = 0}) {
+    return [
+      for (final animation in model.parsedAnimations)
+        model.createAnimationClip(animation)
+          ..loop = true
+          ..playbackTime = startAt * animation.endTime,
+    ];
   }
 
   /// Dims the default ambient light and adds a thin dark fog, so the sun and
@@ -235,8 +248,19 @@ class _GameSceneState extends State<_GameScene> {
     final simulation = widget.bindings.simulation;
     final node = _playerNode;
     if (node != null) syncPlayerNode(node, simulation.player);
+    _animatePlayer(simulation.player);
     _projectileNodes?.sync(simulation.projectiles);
     _zombieNodes?.sync(simulation.zombies);
+  }
+
+  /// Plays the soldier's walk only while the player is actually moving.
+  void _animatePlayer(Player player) {
+    final moved = player.x != _lastPlayerX || player.z != _lastPlayerZ;
+    _lastPlayerX = player.x;
+    _lastPlayerZ = player.z;
+    for (final clip in _playerWalk) {
+      moved ? clip.play() : clip.pause();
+    }
   }
 
   @override
