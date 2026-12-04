@@ -45,6 +45,8 @@ class _GameSceneState extends State<_GameScene> {
   /// The model is about 1.6 m tall; this makes it fill the collision circle.
   static const _zombieModelScale = 1.2;
 
+  final math.Random _random = math.Random();
+
   Scene? _scene;
   Node? _playerNode;
   ProjectileNodes? _projectileNodes;
@@ -153,7 +155,21 @@ class _GameSceneState extends State<_GameScene> {
       // heading convention (0 looks along +Z), so turn it half a turn.
       ..rotation = Quaternion.axisAngle(Vector3(0, 1, 0), math.pi)
       ..scale = Vector3.all(_zombieModelScale);
+    _playWalk(model);
     return Node()..add(model);
+  }
+
+  /// Starts the walk cycle that is stored inside the .glb (legs, arms and jaw
+  /// keyframed in Blender). The engine advances it every frame; nothing here
+  /// moves a limb. Each zombie starts at a random point of the cycle so they
+  /// do not all step in unison.
+  void _playWalk(Node model) {
+    final walk = model.parsedAnimations.firstOrNull;
+    if (walk == null) return;
+    model.createAnimationClip(walk)
+      ..loop = true
+      ..playbackTime = _random.nextDouble() * walk.endTime
+      ..play();
   }
 
   /// Dims the default ambient light and adds a thin dark fog, so the sun and

@@ -41,9 +41,23 @@ A capsule looks the same from every side; a model does not. `Zombie.heading` (ra
 
 Add `-- --render /tmp/zombie.png` to also write a preview image, or `-- --save tools/models/zombie.blend` to save a Blender file you can open and sculpt by hand. `tools/models/zombie.blend` is that file.
 
-The zombie is about 1.6 m tall and made of tapered boxes and small cones with flat shading: big head, brown flat-top hair, heavy brow, glowing orange eyes (an emissive material), teal torn-hem shirt, dark trousers with a patch on one knee, and arms reaching forward with four fingers and a thumb on each hand. The script joins all parts of the same material into one mesh, so a zombie draws in about ten calls instead of seventy.
+The zombie is about 1.6 m tall and made of tapered boxes and small cones with flat shading: big head, brown flat-top hair, heavy brow, glowing orange eyes (an emissive material), teal torn-hem shirt, dark trousers with a patch on one knee, and arms reaching forward with four fingers and a thumb on each hand. The script joins the boxes of each part into one mesh with one material slot per color, so a zombie is six meshes instead of seventy.
 
 It is a blocky, stylized take on a hand-modelled character, not a sculpted one. For a smoother look, open `zombie.blend` and edit it (subdivide, bevel, sculpt), then export as described below.
+
+## The walk animation
+
+The movement lives in the `.glb`, not in Dart. glTF files can carry keyframe animations, and `blender_zombie.py` creates one:
+
+- The zombie is split into parts: `leg_l`, `leg_r`, `arm_l`, `arm_r`, `jaw` and one static `body`. Each moving part is a separate node whose origin sits on its joint (hip, shoulder, hinge of the jaw), so rotating it swings it from there.
+- A one-second loop (24 frames) keys their rotation: legs swing 28 degrees in opposite directions, arms swing 9 degrees against the legs on top of their reaching pose, and the jaw opens and closes twice. The last frame equals the first so the loop has no jump.
+- The exporter writes it as one animation with five channels (`export_animation_mode='ACTIVE_ACTIONS'`).
+
+Dart cannot skip one step: nothing plays an animation by itself. `_playWalk` in `scene_factory.dart` finds the model's first animation, makes a clip with `createAnimationClip`, sets `loop` and calls `play`. That is the whole of it; the engine advances the clip every frame and nothing in Dart moves a limb. It also starts each zombie at a random point of the cycle so they do not step in unison. The clip binds to nodes by name, so the part names above must stay the same.
+
+To change the movement, edit `animate` in the script (angles, timing) or open `zombie.blend`, change the keyframes in the Timeline and export again. To preview a pose without opening Blender: `-- --render /tmp/z.png --frame 7`.
+
+Cost: the zombie is now six nodes instead of one mesh, so fifty zombies are about three hundred nodes. That is fine for this game; fewer parts would be cheaper.
 
 ## Editing it by hand in Blender
 
@@ -57,6 +71,6 @@ Keep the polygon count low (a few thousand triangles at most for something that 
 
 ## Not verified
 
-- I rendered the model in Blender (workbench preview) but did not see it in the running game, so its in-game look, lighting and scale are unchecked. The web build compiles and the hook converts the file, so it is a valid glTF. Whether it faces the way it walks, and whether 1.2 is the right scale, needs a look. The first run showed it walking backwards: a Blender model facing -Y arrives in the scene facing -Z, so `_modelNode` turns the model half a turn inside its wrapper node. A model exported differently needs a different turn there.
+- I rendered the model and a mid-step pose in Blender (workbench preview) but did not see either in the running game. The clip's playback in the engine, the speed of the cycle against the zombie's walking speed (feet may slide) and whether the clone binds by name are unchecked, so its in-game look, lighting and scale are unchecked. The web build compiles and the hook converts the file, so it is a valid glTF. Whether it faces the way it walks, and whether 1.2 is the right scale, needs a look. The first run showed it walking backwards: a Blender model facing -Y arrives in the scene facing -Z, so `_modelNode` turns the model half a turn inside its wrapper node. A model exported differently needs a different turn there.
 - The cloned model is not covered by tests: `scene_factory.dart` needs a GPU and is excluded from coverage. `heading` and the rotation in `syncZombieNode` are tested.
 - Only the web build was compiled here. The other platforms' converted assets come from the same hook, but were not built.

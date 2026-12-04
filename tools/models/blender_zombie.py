@@ -4,9 +4,14 @@ Run it headless (no window) with:
 
     /Applications/Blender.app/Contents/MacOS/Blender -b -P tools/models/blender_zombie.py
 
+The model is rigged by parts: each leg, each arm and the jaw is its own
+object, pivoting where it joins the body, with a looping `walk` animation
+(keyframes) exported into the .glb. The rest is one static mesh.
+
 Options go after a `--`:
 
     ... -P tools/models/blender_zombie.py -- --render /tmp/zombie.png
+    ... -P tools/models/blender_zombie.py -- --render /tmp/z.png --frame 7
     ... -P tools/models/blender_zombie.py -- --save tools/models/zombie.blend
 
 It writes assets/models/zombie.glb (meters, feet at z = 0, facing -Y in Blender,
@@ -43,6 +48,19 @@ MATERIALS = {
 
 objects = []
 
+# Which part of the body the objects being built belong to. Parts other than
+# 'body' move in the walk animation, around the pivot listed here.
+current_part = ['body']
+PIVOTS = {
+    'leg_l': (0.13, 0, 0.58),
+    'leg_r': (-0.13, 0, 0.58),
+    'arm_l': (0.31, 0, 1.0),
+    'arm_r': (-0.31, 0, 1.0),
+    'jaw': (0, 0, 1.26),
+}
+FPS = 24
+CYCLE = 24  # frames in one walk cycle (one second)
+
 
 def rad(*degrees):
     return tuple(math.radians(d) for d in degrees)
@@ -58,6 +76,7 @@ def place(name, material, bm, loc, rot):
         polygon.use_smooth = False
     obj = bpy.data.objects.new(name, mesh)
     obj['material'] = material
+    obj['part'] = current_part[0]
     bpy.context.scene.collection.objects.link(obj)
     objects.append(obj)
     return obj
@@ -96,6 +115,7 @@ def cone(name, material, radius, depth, loc, rot=(0, 0, 0), segments=3):
 
 def build_legs():
     for side, name in ((1, 'l'), (-1, 'r')):
+        current_part[0] = f'leg_{name}'
         x = 0.13 * side
         box(f'leg_{name}', 'pants', (0.21, 0.24, 0.50), (x, 0, 0.58),
             rot=rad(0, 0, 0), top=1.0, bot=0.92, pivot_top=True)
@@ -106,10 +126,12 @@ def build_legs():
         box(f'shoe_{name}', 'shoes', (0.24, 0.40, 0.13), (x, -0.06, 0.065),
             top=0.9, bot=1.0)
     # A patch on the left knee.
+    current_part[0] = 'leg_l'
     box('patch', 'patch', (0.10, 0.02, 0.10), (0.13, -0.125, 0.36))
 
 
 def build_torso():
+    current_part[0] = 'body'
     box('torso', 'shirt', (0.46, 0.28, 0.48), (0, 0, 0.82), top=1.2, bot=1.0)
     # Ragged hem: a row of teeth around the bottom of the shirt.
     for i, dx in enumerate((-0.18, -0.09, 0.0, 0.09, 0.18)):
@@ -123,6 +145,7 @@ def build_torso():
 
 
 def build_head():
+    current_part[0] = 'body'
     box('head', 'face', (0.40, 0.36, 0.40), (0, 0, 1.28), top=1.0, bot=0.80)
     # Hair: a flat-topped block with a fringe and sideburns.
     box('hair', 'hair', (0.43, 0.39, 0.14), (0, 0.0, 1.52), top=0.92)
@@ -136,12 +159,14 @@ def build_head():
         box('eye', 'eyes', (0.09, 0.04, 0.05), (0.095 * side, -0.185, 1.315),
             rot=rad(0, 0, -14 * side))
     box('nose', 'skin', (0.08, 0.08, 0.13), (0, -0.20, 1.24), bot=0.8)
+    current_part[0] = 'jaw'
     box('mouth', 'mouth', (0.14, 0.04, 0.07), (0, -0.185, 1.145))
     box('jaw', 'face', (0.22, 0.06, 0.05), (0, -0.17, 1.095))
 
 
 def build_arms():
     for side, name in ((1, 'l'), (-1, 'r')):
+        current_part[0] = f'arm_{name}'
         shoulder = (0.31 * side, 0, 1.0)
         # Short sleeve, then the arm swinging out and forward.
         swing = rad(-35, -12 * side, 0)
@@ -185,26 +210,66 @@ def make_materials():
     return made
 
 
-def join_by_material(materials):
-    """One object per material, so a zombie draws in ten calls, not seventy."""
+def join_parts(materials):
+    """One object per part, with one material slot per color.
+
+    That is ten or so draw calls for a whole zombie. Each moving part's origin
+    is moved to its pivot, so rotating the object swings it from the joint.
+    """
     bpy.ops.object.select_all(action='DESELECT')
-    joined = []
-    groups = {name: [] for name in materials}
+    groups = {}
     for o in objects:
-        groups[o['material']].append(o)
-    for name, material in materials.items():
-        group = groups[name]
-        if not group:
-            continue
+        groups.setdefault(o['part'], []).append(o)
+    joined = {}
+    for part, group in groups.items():
         for o in group:
-            o.data.materials.append(material)
+            o.data.materials.append(materials[o['material']])
             o.select_set(True)
         bpy.context.view_layer.objects.active = group[0]
         bpy.ops.object.join()
-        group[0].name = name
-        joined.append(group[0])
+        obj = group[0]
+        obj.name = part
+        obj.data.name = part
+        if part in PIVOTS:
+            pivot = Vector(PIVOTS[part])
+            obj.data.transform(Matrix.Translation(-pivot))
+            obj.location = pivot
+        joined[part] = obj
         bpy.ops.object.select_all(action='DESELECT')
     return joined
+
+
+def swing(obj, axis, values):
+    """Keys `obj`'s rotation about `axis` (0 = X) at (frame, degrees) pairs."""
+    obj.rotation_mode = 'XYZ'
+    for frame, degrees in values:
+        obj.rotation_euler[axis] = math.radians(degrees)
+        obj.keyframe_insert('rotation_euler', index=axis, frame=frame)
+
+
+def animate(parts):
+    """A one-second walk cycle: legs and arms swing in opposition, jaw chomps.
+
+    The last frame repeats the first, so the loop has no jump.
+    """
+    q = CYCLE // 4
+    cycle = lambda amount: [
+        (1, 0), (1 + q, amount), (1 + 2 * q, 0),
+        (1 + 3 * q, -amount), (1 + 4 * q, 0),
+    ]
+    opposite = lambda amount: [(f, -d) for f, d in cycle(amount)]
+    swing(parts['leg_l'], 0, cycle(28))
+    swing(parts['leg_r'], 0, opposite(28))
+    # Arms swing against the legs, a little, on top of their reaching pose.
+    swing(parts['arm_l'], 0, opposite(9))
+    swing(parts['arm_r'], 0, cycle(9))
+    swing(parts['jaw'], 0, [
+        (1, 0), (1 + q, 9), (1 + 2 * q, 0), (1 + 3 * q, 9), (1 + 4 * q, 0),
+    ])
+    scene = bpy.context.scene
+    scene.render.fps = FPS
+    scene.frame_start = 1
+    scene.frame_end = CYCLE + 1
 
 
 def render(path):
@@ -236,15 +301,19 @@ def main():
     build_torso()
     build_head()
     build_arms()
-    join_by_material(materials)
+    animate(join_parts(materials))
     OUT.parent.mkdir(parents=True, exist_ok=True)
     bpy.ops.export_scene.gltf(
         filepath=str(OUT), export_format='GLB', export_apply=True,
         export_yup=True, export_materials='EXPORT',
+        export_animations=True, export_animation_mode='ACTIVE_ACTIONS',
+        export_frame_range=True, export_force_sampling=True,
     )
     print(f'wrote {OUT}')
     if '--save' in args:
         bpy.ops.wm.save_as_mainfile(filepath=args[args.index('--save') + 1])
+    if '--frame' in args:
+        bpy.context.scene.frame_set(int(args[args.index('--frame') + 1]))
     if '--render' in args:
         render(args[args.index('--render') + 1])
 
