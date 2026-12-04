@@ -54,6 +54,37 @@ void main() {
     });
   });
 
+  group('soundWhenHitBy', () {
+    final shot = Projectile(x: 0, z: 0, velocityX: 0, velocityZ: 0);
+    const wall = Wall(x: 0, z: 0, halfWidth: 1, halfDepth: 1);
+
+    test('a zombie sounds when something damaging hits it, else silent', () {
+      final zombie = Zombie(x: 0, z: 0);
+      expect(zombie.soundWhenHitBy(shot), HitSound.zombieHit);
+      expect(zombie.soundWhenHitBy(Player()), isNull);
+      expect(zombie.soundWhenHitBy(wall), isNull);
+    });
+
+    test('a wall rings for a bullet only', () {
+      expect(wall.soundWhenHitBy(shot), HitSound.wallHit);
+      expect(wall.soundWhenHitBy(Zombie(x: 0, z: 0)), isNull);
+      expect(wall.soundWhenHitBy(Player()), isNull);
+    });
+
+    test('the player sounds hurt only when a bite can hurt', () {
+      final player = Player();
+      final zombie = Zombie(x: 0, z: 0);
+      expect(player.soundWhenHitBy(zombie), HitSound.playerHurt);
+      expect(player.soundWhenHitBy(wall), isNull);
+      player.onHit(zombie);
+      expect(player.soundWhenHitBy(zombie), isNull);
+    });
+
+    test('a bullet makes no sound when it is the one hit', () {
+      expect(shot.soundWhenHitBy(Zombie(x: 0, z: 0)), isNull);
+    });
+  });
+
   group('solidity', () {
     test('ranks fast < bullet-proof ties < brute < wall, player = basic', () {
       final shot = Projectile(x: 0, z: 0, velocityX: 0, velocityZ: 0);

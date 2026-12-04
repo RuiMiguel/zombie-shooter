@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_scene/scene.dart' show PerspectiveCamera;
 // Flutter's physics library also has a `Simulation`; ours is the game's.
 import 'package:material_ui/material_ui.dart' hide Simulation;
+import 'package:zombie_shooter/game/audio/game_audio.dart';
 import 'package:zombie_shooter/game/cubit/cubit.dart';
 import 'package:zombie_shooter/game/input/keyboard_input.dart';
 import 'package:zombie_shooter/game/input/pointer_aim.dart';
@@ -58,9 +59,16 @@ typedef SceneWidgetBuilder = Widget Function(
 
 /// Owns the [Simulation] and the input state, and hosts the scene.
 class GameView extends StatefulWidget {
-  const new({required this.sceneBuilder, super.key});
+  const new({
+    required this.sceneBuilder,
+    this.audio = const SilentAudio(),
+    super.key,
+  });
 
   final SceneWidgetBuilder sceneBuilder;
+
+  /// The sounds. Music plays while this view is on screen.
+  final GameAudio audio;
 
   @override
   State<GameView> createState() => _GameViewState();
@@ -90,17 +98,22 @@ class _GameViewState extends State<GameView> {
       spawner: Spawner(arenaSize: arenaSize),
       walls: arenaWalls,
       onEvent: (event) => switch (event) {
+        ShotFired() => widget.audio.shoot(),
         ZombieKilled(:final points) => _cubit.zombieKilled(points),
+        Impact(:final sound) => widget.audio.hit(sound),
         PlayerHit(:final remainingHealth) => _cubit.playerHit(remainingHealth),
         PlayerDied() => _cubit.playerDied(),
       },
     );
+    widget.audio.startMusic();
     // Leaving the app (Alt-Tab, another tab, the home button) pauses the game.
     _lifecycle = AppLifecycleListener(onInactive: _pause);
   }
 
   @override
   void dispose() {
+    // Leaving `playing` (game over, back to the menu) ends the music.
+    widget.audio.stopMusic();
     _lifecycle.dispose();
     _focus.dispose();
     super.dispose();
@@ -160,9 +173,16 @@ class _GameViewState extends State<GameView> {
         GameStatus.paused;
     return BlocListener<GameCubit, GameState>(
       listenWhen: (previous, current) =>
-          previous.status == GameStatus.paused &&
-          current.status == GameStatus.playing,
-      listener: (context, state) => _onResumed(),
+          (previous.status == GameStatus.paused) !=
+          (current.status == GameStatus.paused),
+      listener: (context, state) {
+        if (state.status == GameStatus.paused) {
+          widget.audio.pauseMusic();
+        } else {
+          widget.audio.resumeMusic();
+          _onResumed();
+        }
+      },
       child: CallbackShortcuts(
         bindings: {
           const SingleActivator(LogicalKeyboardKey.escape): _togglePause,

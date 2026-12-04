@@ -3,8 +3,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:zombie_shooter/game/audio/game_audio.dart';
 import 'package:zombie_shooter/game/cubit/cubit.dart';
 import 'package:zombie_shooter/game/simulation/frame_clock.dart';
+import 'package:zombie_shooter/game/simulation/hittable.dart';
 import 'package:zombie_shooter/game/simulation/player.dart';
 import 'package:zombie_shooter/game/simulation/projectile.dart';
 import 'package:zombie_shooter/game/simulation/simulation_event.dart';
@@ -19,9 +21,13 @@ void main() {
   group('GameView', () {
     late SceneBindings bindings;
 
-    Future<void> pumpGame(WidgetTester tester) {
+    Future<void> pumpGame(
+      WidgetTester tester, {
+      GameAudio audio = const SilentAudio(),
+    }) {
       return tester.pumpApp(
         GameView(
+          audio: audio,
           sceneBuilder: (context, b) {
             bindings = b;
             return const Text('fake scene');
@@ -52,6 +58,50 @@ void main() {
       await pumpGame(tester);
       expect(find.text('Score: 0'), findsOneWidget);
       expect(find.text('Health: 100'), findsOneWidget);
+    });
+
+    group('sound', () {
+      late RecordingAudio audio;
+
+      setUp(() {
+        audio = RecordingAudio();
+      });
+
+      testWidgets('music starts with the view and stops when it leaves', (
+        tester,
+      ) async {
+        await pumpGame(tester, audio: audio);
+        expect(audio.calls, ['startMusic']);
+        await tester.pumpWidget(const SizedBox());
+        expect(audio.calls, ['startMusic', 'stopMusic']);
+      });
+
+      testWidgets('pausing pauses the music and resuming continues it', (
+        tester,
+      ) async {
+        await pumpGame(tester, audio: audio);
+        final cubit = tester.element(find.byType(GameView)).read<GameCubit>()
+          ..start()
+          ..pause();
+        await tester.pump();
+        expect(audio.calls.last, 'pauseMusic');
+        cubit.resume();
+        await tester.pump();
+        expect(audio.calls.last, 'resumeMusic');
+      });
+
+      testWidgets('a shot plays the shot sound', (tester) async {
+        await pumpGame(tester, audio: audio);
+        bindings.simulation.onEvent!(const ShotFired());
+        expect(audio.calls, ['startMusic', 'shoot']);
+      });
+
+      testWidgets('an impact plays the sound it names', (tester) async {
+        await pumpGame(tester, audio: audio);
+        bindings.simulation.onEvent!(const Impact(HitSound.playerHurt));
+        bindings.simulation.onEvent!(const Impact(HitSound.wallHit));
+        expect(audio.calls, ['startMusic', 'hit:playerHurt', 'hit:wallHit']);
+      });
     });
 
     testWidgets('forwards simulation events to the cubit', (tester) async {

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zombie_shooter/game/simulation/collisions.dart';
+import 'package:zombie_shooter/game/simulation/hittable.dart';
 import 'package:zombie_shooter/game/simulation/input_snapshot.dart';
 import 'package:zombie_shooter/game/simulation/player.dart';
 import 'package:zombie_shooter/game/simulation/projectile.dart';
@@ -73,6 +74,43 @@ void main() {
       simulation.step(100, const InputSnapshot(moveX: -1, moveZ: -1));
       expect(simulation.player.x, -limit);
       expect(simulation.player.z, -limit);
+    });
+  });
+
+  group('Simulation impact events', () {
+    test('a bullet that kills a zombie reports a zombie hit', () {
+      final events = <SimulationEvent>[];
+      final simulation = Simulation(
+        zombies: [Zombie(x: 0.6, z: 0)],
+        onEvent: events.add,
+      )..step(0.01, const InputSnapshot(firing: true, aim: (x: 5.0, z: 0.0)));
+      expect(
+        events.whereType<Impact>().map((impact) => impact.sound),
+        contains(HitSound.zombieHit),
+      );
+      expect(simulation.zombies, isEmpty);
+    });
+
+    test('a bite reports playerHurt along with PlayerHit', () {
+      final events = <SimulationEvent>[];
+      Simulation(zombies: [Zombie(x: 0.5, z: 0)], onEvent: events.add)
+        ..step(0.01, InputSnapshot.idle)
+        ..step(0.01, InputSnapshot.idle);
+      expect(events.whereType<Impact>().map((impact) => impact.sound), [
+        HitSound.playerHurt,
+      ]);
+      expect(events.whereType<PlayerHit>(), hasLength(1));
+    });
+  });
+
+  group('Simulation shot event', () {
+    test('reports one ShotFired per shot, none during the cooldown', () {
+      final events = <SimulationEvent>[];
+      Simulation(onEvent: events.add)
+        ..step(0.01, const InputSnapshot(firing: true, aim: (x: 5.0, z: 0.0)))
+        ..step(0.01, const InputSnapshot(firing: true, aim: (x: 5.0, z: 0.0)))
+        ..step(0.3, const InputSnapshot(firing: true, aim: (x: 5.0, z: 0.0)));
+      expect(events.whereType<ShotFired>(), hasLength(2));
     });
   });
 
@@ -301,8 +339,8 @@ void main() {
         ..step(0.1, InputSnapshot.idle);
       expect(simulation.zombies, isEmpty);
       expect(simulation.projectiles, isEmpty);
-      expect(events.single, isA<ZombieKilled>());
-      expect((events.single as ZombieKilled).points, ZombieType.basic.points);
+      final kill = events.whereType<ZombieKilled>().single;
+      expect(kill.points, ZombieType.basic.points);
     });
 
     test('a projectile kills only the nearest zombie it overlaps', () {
@@ -321,7 +359,7 @@ void main() {
         Player.maxHealth - ZombieType.basic.contactDamage,
       );
       expect(events.whereType<PlayerHit>(), hasLength(1));
-      expect((events.single as PlayerHit).remainingHealth, 90);
+      expect(events.whereType<PlayerHit>().single.remainingHealth, 90);
     });
 
     test('a zombie touching the player is not harmed by it', () {
@@ -490,11 +528,11 @@ void main() {
         zombies: [Zombie(x: 0, z: 6, type: ZombieType.brute)],
         onEvent: events.add,
       );
-      for (var i = 0; i < 40 && events.isEmpty; i++) {
+      for (var i = 0; i < 40 && !events.any((e) => e is ZombieKilled); i++) {
         simulation.step(0.05, const InputSnapshot(firing: true, autoAim: true));
       }
-      expect(events.single, isA<ZombieKilled>());
-      expect((events.single as ZombieKilled).points, ZombieType.brute.points);
+      final kill = events.whereType<ZombieKilled>().single;
+      expect(kill.points, ZombieType.brute.points);
     });
   });
 }

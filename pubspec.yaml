@@ -8,6 +8,7 @@ environment:
   flutter: ^3.47.0
 
 dependencies:
+  audioplayers: ^6.8.1
   bloc: ^9.2.1
   equatable: ^2.0.8
   flutter:
@@ -32,6 +33,7 @@ dev_dependencies:
 
 flutter:
   assets:
+    - assets/audio/
     - flutter_scene_generated/
     - path: flutter_scene_generated/metal_ios/
       platforms:

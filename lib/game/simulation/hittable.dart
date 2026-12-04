@@ -2,6 +2,19 @@
 /// kind of thing only needs a layer and the right rule.
 enum HitLayer { player, zombie, projectile, wall }
 
+/// What a hit sounds like. The simulation only names it; the view decides
+/// which file plays.
+enum HitSound {
+  /// A bullet lands in a zombie.
+  zombieHit,
+
+  /// A bullet hits a wall.
+  wallHit,
+
+  /// A zombie bites the player.
+  playerHurt,
+}
+
 /// Behaviour for anything that can be hit: a circle on the ground plane that
 /// reacts when something touches it.
 ///
@@ -41,6 +54,12 @@ mixin Hittable {
   /// things are equally solid. Zero for things that do not walk.
   double get stepX => 0;
   double get stepZ => 0;
+
+  /// The sound of [other] touching this, or null for none (the default).
+  ///
+  /// Asked just before [onHit], so a thing can answer from the state it is in
+  /// when hit: the player is silent while it cannot be hurt.
+  HitSound? soundWhenHitBy(Hittable other) => null;
 
   /// Called when [other] touches this.
   void onHit(Hittable other) {}

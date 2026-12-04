@@ -110,6 +110,12 @@ class Zombie with Hittable {
   @override
   int get solidity => type.solidity;
 
+  /// Only something that does damage makes a sound; touching the player does
+  /// not.
+  @override
+  HitSound? soundWhenHitBy(Hittable other) =>
+      other.hitDamage > 0 ? HitSound.zombieHit : null;
+
   @override
   void onHit(Hittable other) => health -= other.hitDamage;
 

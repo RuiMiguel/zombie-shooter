@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zombie_shooter/game/simulation/collisions.dart';
+import 'package:zombie_shooter/game/simulation/hittable.dart';
 import 'package:zombie_shooter/game/simulation/player.dart';
 import 'package:zombie_shooter/game/simulation/projectile.dart';
 import 'package:zombie_shooter/game/simulation/wall.dart';
@@ -213,6 +214,44 @@ void main() {
       const behind = Wall(x: -1.2, z: 0, halfWidth: 0.2, halfDepth: 2);
       collisions.resolve([player, brute, behind]);
       expect(player.x - Player.radius, greaterThanOrEqualTo(-1 - 1e-9));
+    });
+
+    group('sounds', () {
+      List<HitSound> soundsOf(List<Hittable> things) {
+        final sounds = <HitSound>[];
+        collisions.resolve(things, onSound: sounds.add);
+        return sounds;
+      }
+
+      test('a bullet in a zombie sounds like a zombie hit', () {
+        expect(soundsOf([bullet(0, 0), Zombie(x: 0.2, z: 0)]), [
+          HitSound.zombieHit,
+        ]);
+      });
+
+      test('a bullet in a wall sounds like a wall hit', () {
+        expect(soundsOf([bullet(2.1, 0), wall]), [HitSound.wallHit]);
+      });
+
+      test('a bite sounds once, not while the player cannot be hurt', () {
+        final player = Player();
+        final sounds = <HitSound>[];
+        final zombie = Zombie(x: 0.6, z: 0);
+        collisions
+          ..resolve([player, zombie], onSound: sounds.add)
+          ..resolve([player, zombie], onSound: sounds.add);
+        expect(sounds, [HitSound.playerHurt]);
+      });
+
+      test('leaning on a wall or touching a zombie is silent', () {
+        expect(soundsOf([Zombie(x: 2.4, z: 0), wall]), isEmpty);
+        expect(soundsOf([Player(x: 2.4), wall]), isEmpty);
+        expect(soundsOf([Zombie(x: 2.4, z: 0), Zombie(x: 2.4, z: 0)]), isEmpty);
+      });
+
+      test('works without a listener', () {
+        collisions.resolve([bullet(0, 0), Zombie(x: 0.2, z: 0)]);
+      });
     });
 
     test('an empty world is fine', () {

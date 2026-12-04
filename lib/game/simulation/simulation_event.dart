@@ -1,7 +1,21 @@
+import 'package:zombie_shooter/game/simulation/hittable.dart';
+
 /// Something that happened during a `Simulation.step`, reported to whoever
 /// listens (the game cubit). The simulation never talks to the UI directly.
 sealed class SimulationEvent {
   const new();
+}
+
+/// The player fired a shot. Only the view cares (it plays a sound).
+final class ShotFired extends SimulationEvent {
+  const new();
+}
+
+/// Something was hit and it made a sound. Only the view cares.
+final class Impact extends SimulationEvent {
+  const new(this.sound);
+
+  final HitSound sound;
 }
 
 /// A zombie was shot dead. [points] is the score it is worth.

@@ -28,4 +28,10 @@ class Wall with Hittable {
 
   @override
   int get solidity => 4;
+
+  /// A wall rings when something is used up on it (a bullet). Things that
+  /// merely lean on it, like a zombie, make no sound.
+  @override
+  HitSound? soundWhenHitBy(Hittable other) =>
+      other.hitsOnce ? HitSound.wallHit : null;
 }

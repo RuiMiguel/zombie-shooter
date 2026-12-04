@@ -106,7 +106,11 @@ class Collisions {
     }
   }
 
-  void resolve(Iterable<Hittable> hittables) {
+  /// Runs every rule once. [onSound] hears each sound a hit makes, in order.
+  void resolve(
+    Iterable<Hittable> hittables, {
+    void Function(HitSound sound)? onSound,
+  }) {
     final byLayer = <HitLayer, List<Hittable>>{};
     for (final hittable in hittables) {
       (byLayer[hittable.layer] ??= []).add(hittable);
@@ -116,8 +120,14 @@ class Collisions {
       final seconds = byLayer[secondLayer] ?? const <Hittable>[];
       for (final first in byLayer[firstLayer] ?? const <Hittable>[]) {
         for (final second in _touched(first, seconds)) {
+          // Ask before the hit: the answer may depend on the state it changes.
+          final sounds = [
+            first.soundWhenHitBy(second),
+            second.soundWhenHitBy(first),
+          ];
           first.onHit(second);
           second.onHit(first);
+          sounds.nonNulls.forEach(onSound ?? (_) {});
           // Recompute: an earlier push may have changed the overlap.
           final overlap = overlapOf(first, second);
           if (overlap == null) continue;

@@ -95,7 +95,10 @@ class Simulation {
   /// Lets [Collisions] tell things they were hit, then reports what happened.
   void _collide() {
     final healthBefore = player.health;
-    _collisions.resolve(_hittables);
+    _collisions.resolve(
+      _hittables,
+      onSound: (sound) => onEvent?.call(Impact(sound)),
+    );
 
     _projectiles.removeWhere((projectile) => projectile.isSpent);
     final dead = _zombies.where((zombie) => !zombie.isActive).toList();
@@ -168,6 +171,7 @@ class Simulation {
       ),
     );
     _cooldown = fireCooldown;
+    onEvent?.call(const ShotFired());
   }
 
   void _movePlayer(double dt, InputSnapshot input) {

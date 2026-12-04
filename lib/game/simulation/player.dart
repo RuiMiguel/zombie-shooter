@@ -43,6 +43,11 @@ class Player with Hittable {
   @override
   int get solidity => 2;
 
+  /// A bite sounds only when it hurts, so not while invulnerable.
+  @override
+  HitSound? soundWhenHitBy(Hittable other) =>
+      _invulnerable == 0 && other.hitDamage > 0 ? HitSound.playerHurt : null;
+
   /// Anything that hurts the player does so once per invulnerability window,
   /// however many things touch at once.
   @override
