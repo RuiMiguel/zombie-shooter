@@ -13,13 +13,12 @@ class RenderQuality {
 
   /// The settings for [platform]: phones get a lower pixel ratio. Nothing is
   /// capped in frame rate, so the HUD shows what the device really manages;
-  /// pass `maxFrameRate: 30` below to bring the cap back. Phones also play no
-  /// model animations for now, to measure what they cost; remove
-  /// `animateNodes: false` to bring them back.
+  /// pass `maxFrameRate: 30` below to bring the cap back.
   factory forPlatform(TargetPlatform platform) {
     return switch (platform) {
-      TargetPlatform.android || TargetPlatform.iOS || TargetPlatform.fuchsia =>
-        const RenderQuality(maxPixelRatio: 1.5, animateNodes: false),
+      TargetPlatform.android ||
+      TargetPlatform.iOS ||
+      TargetPlatform.fuchsia => const RenderQuality(maxPixelRatio: 1.5),
       _ => const RenderQuality(),
     };
   }

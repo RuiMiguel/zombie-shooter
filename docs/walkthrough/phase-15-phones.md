@@ -47,6 +47,25 @@ Side effects of a higher camera: things are smaller on screen, and the exponenti
 
 - **Model animations.** `RenderQuality.animateNodes` decides whether the walk cycles stored in the .glb files play. Every animated node is updated each frame, so it is an experiment switch: with it off on phones (as it is now), the zombies stay in their rest pose, and the HUD shows whether many zombies still cost frames. `_zombieNode` skips `clip.play()` and `_animatePlayer` returns early when it is false.
 
+## 2b. Skinned models: one mesh, one animation
+
+Turning the walk cycles off lifted a phone from 30 to 60 fps with a crowd, so the animation was the cost. The models were six separate meshes per zombie (body, two arms, two legs, jaw), each with its **own** animation. Every frame the engine sampled six clips and moved six nodes, then refreshed six sets of render items, for every zombie.
+
+The models are now **skinned**: one mesh, a skeleton with a bone per old part, and a single `walk` animation that moves the bones. The vertices are bent by the GPU (the engine uploads the bone matrices as a texture and the vertex shader blends them), and each zombie is one draw call instead of six.
+
+How the conversion was done (in Blender 5.3, with a script run once and not kept; the `.blend` files in `tools/models/` are now the skinned versions):
+
+1. Sample every part's world matrix at every frame of its animation (24 fps, the frame range of the actions).
+2. Bake each part's rest pose into its vertices and give all its vertices a weight of 1.0 on a vertex group named after the part.
+3. Create an armature with one bone per part, with its head at the part's origin.
+4. Join all the parts into one mesh with an armature modifier.
+5. For each frame set each bone's pose to `delta @ rest`, where `delta` is the part's world matrix at that frame times the inverse of its rest matrix, and keyframe it into one action called `walk`.
+6. Export a glTF binary with animations and skins on.
+
+Check: for each of the four models, the evaluated vertex positions of the skinned version equal the originals at frames 1, 7, 13 and 19.
+
+The Dart code did not change. `_walkClips` makes one looping clip for each animation in the file, and there is now one instead of five. The CPU still samples that clip (six bones, not six nodes with render items), but no longer once per limb, and the deformation is on the GPU.
+
 ## 3. Measuring: the frame rate in the HUD
 
 `FpsCounter` (`lib/game/view/fps_counter.dart`) counts frames and, twice a second, works out frames per second from the frames and the time they took. `GameView` owns one and feeds it from the scene's tick (including while paused, since the scene keeps drawing).
