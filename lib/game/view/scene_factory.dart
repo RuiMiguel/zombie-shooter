@@ -32,18 +32,24 @@ class _GameScene extends StatefulWidget {
 }
 
 class _GameSceneState extends State<_GameScene> {
-  /// Body color of each zombie type: red, orange (quick) and dark purple
-  /// (heavy).
+  /// Body color of each zombie type that is a capsule (the fast one).
   static final Map<ZombieType, Vector4> _zombieColors = {
-    ZombieType.basic: Vector4(0.8, 0.2, 0.2, 1),
     ZombieType.fast: Vector4(0.95, 0.55, 0.1, 1),
-    ZombieType.brute: Vector4(0.4, 0.15, 0.5, 1),
   };
 
-  static const _zombieModelPath = 'assets/models/zombie.glb';
+  /// Zombie types that are models made outside the game (see tools/models).
+  /// The others are capsules.
+  static const Map<ZombieType, String> _zombieModelPaths = {
+    ZombieType.basic: 'assets/models/zombie.glb',
+    ZombieType.brute: 'assets/models/brute.glb',
+  };
 
-  /// The model is about 1.6 m tall; this makes it fill the collision circle.
-  static const _zombieModelScale = 1.2;
+  /// How much each model is scaled so it fills its collision circle: the
+  /// basic zombie is 1.6 m tall, the brute 1.75 m but much wider.
+  static const Map<ZombieType, double> _zombieModelScales = {
+    ZombieType.basic: 1.2,
+    ZombieType.brute: 1.5,
+  };
 
   final math.Random _random = math.Random();
 
@@ -82,29 +88,33 @@ class _GameSceneState extends State<_GameScene> {
         onRemove: scene.remove,
         place: syncProjectileNode,
       );
-      // Same idea for zombies: one shared capsule mesh per type, one node
-      // each.
+      // Zombies without a model are capsules: one shared mesh per type, one
+      // node each.
       final zombieMeshes = {
         for (final type in ZombieType.values)
-          type: Mesh(
-            CapsuleGeometry(radius: type.radius, height: type.height),
-            _lit(
-              _zombieColors[type]!,
-              roughness: 0.75,
-              // A faint glow of the same hue keeps zombies readable in the
-              // dark.
-              emissive: _zombieColors[type]! * 0.15,
+          if (!_zombieModelPaths.containsKey(type))
+            type: Mesh(
+              CapsuleGeometry(radius: type.radius, height: type.height),
+              _lit(
+                _zombieColors[type]!,
+                roughness: 0.75,
+                // A faint glow of the same hue keeps zombies readable in the
+                // dark.
+                emissive: _zombieColors[type]! * 0.15,
+              ),
             ),
-          ),
       };
-      // The basic zombie is a model made outside the game (see
-      // tools/models). `loadScene` reads the converted .glb; `clone` makes one
-      // copy per zombie, sharing its geometry and materials.
-      final zombieModel = await loadScene(_zombieModelPath);
+      // The others are models. `loadScene` reads the converted .glb; `clone`
+      // makes one copy per zombie, sharing its geometry and materials.
+      final zombieModels = {
+        for (final entry in _zombieModelPaths.entries)
+          entry.key: await loadScene(entry.value),
+      };
       final zombieNodes = ZombieNodes(
-        create: (zombie) => zombie.type == ZombieType.basic
-            ? _modelNode(zombieModel.clone(), ZombieType.basic)
-            : Node(mesh: zombieMeshes[zombie.type]),
+        create: (zombie) => switch (zombieModels[zombie.type]) {
+          final model? => _modelNode(model.clone(), zombie.type),
+          null => Node(mesh: zombieMeshes[zombie.type]),
+        },
         onAdd: scene.add,
         onRemove: scene.remove,
         place: syncZombieNode,
@@ -154,7 +164,7 @@ class _GameSceneState extends State<_GameScene> {
       // The model's front ends up facing -Z in the scene, opposite to the
       // heading convention (0 looks along +Z), so turn it half a turn.
       ..rotation = Quaternion.axisAngle(Vector3(0, 1, 0), math.pi)
-      ..scale = Vector3.all(_zombieModelScale);
+      ..scale = Vector3.all(_zombieModelScales[type]!);
     _playWalk(model);
     return Node()..add(model);
   }

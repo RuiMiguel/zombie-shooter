@@ -59,6 +59,14 @@ To change the movement, edit `animate` in the script (angles, timing) or open `z
 
 Cost: the zombie is now six nodes instead of one mesh, so fifty zombies are about three hundred nodes. That is fine for this game; fewer parts would be cheaper.
 
+## The brute
+
+`tools/models/blender_brute.py` builds `assets/models/brute.glb` (and `tools/models/brute.blend`), a short, heavy blue zombie: big round head with a heavy brow and gap-toothed grin, torn tan shirt, ragged black shorts, bare feet with toes, thick arms. Its shapes are rounded low-poly blobs (`ellipsoid` and `blob_between` in `common.py`) instead of boxes. It has the same part names and a walk cycle of the same kind, but slower: 36 frames (1.5 s) with a smaller swing, so it moves like something heavy.
+
+The helpers both scripts share are in `tools/models/common.py`: building shapes, joining parts, keying the walk and exporting. A new model script only describes its shapes and passes its pivots and walk numbers to `finish`.
+
+In the game, `scene_factory.dart` has two small maps: which `.glb` each zombie type uses, and how much to scale it (basic 1.2, brute 1.5). Types not in the first map, now only the fast one, stay capsules. Adding a model for a type is a new `.glb`, one line in each map, and nothing else.
+
 ## Editing it by hand in Blender
 
 1. Model at real size: about 1.6 m tall, origin at the feet, facing the **front view** (numpad 1, looking along +Y, so the model faces -Y).
