@@ -119,7 +119,7 @@ void main() {
     });
 
     test('a wall pushes the player out of it', () {
-      final player = Player(x: 2.3, z: 0);
+      final player = Player(x: 2.3);
       collisions.resolve([player, wall]);
       expect(player.x, closeTo(2.5, 1e-9));
     });
