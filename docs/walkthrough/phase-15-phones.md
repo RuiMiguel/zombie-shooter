@@ -1,0 +1,79 @@
+# Phase 15: running on a phone
+
+The web version on a phone (tested target: Chrome on Android 12) looked wrong and ran slowly. Two different problems, so two groups of changes: the screen shape, and how much the renderer is asked to draw. There is also a small frames-per-second readout, so the next round of tuning uses numbers.
+
+## 1. The screen shape
+
+### The camera was built for a landscape window
+
+`buildArenaCamera` puts the camera 30 units above the arena with a fixed 45 degree **vertical** field of view. The horizontal field of view comes from the aspect ratio, so the width of ground on screen is
+
+```
+width = 2 * height * tan(fov / 2) * aspectRatio
+```
+
+On a landscape window that is more than enough. On a phone held upright (360 by 780, an aspect ratio of 0.46) it is only about 12 units across a 30-unit arena. Zombies spawn at the arena's edge and walk in from outside the picture.
+
+`arenaCameraHeightFor(aspectRatio, fovRadiansY:)` solves the same formula for the height, so at least `arenaMinVisibleWidth` (20 units) always fits across, and never goes below the default 30:
+
+| View | Aspect ratio | Camera height | Ground shown across |
+| --- | --- | --- | --- |
+| Landscape 16:9 | 1.78 | 30 (default) | about 22 |
+| Portrait phone | 0.46 | about 52 | 20 |
+
+`fitArenaCamera(camera, viewSize)` applies it, and `GameView` calls it from its `LayoutBuilder`, so it also reacts to rotating the phone. The camera is the one object shared by rendering and aiming, so a tap lands where it looks like it does at either height. A view with no size yet is ignored.
+
+Side effects of a higher camera: things are smaller on screen, and the exponential fog (which grows with distance) darkens the ground a little more. The sun's shadow range went from 60 to 70 units so the far corners of the arena still get shadows.
+
+### The page itself
+
+`web/index.html` had no viewport tag, so a phone browser may lay the page out at a desktop width and shrink it. It now has `width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover`, and `overscroll-behavior: none`, so dragging the virtual stick down does not trigger Chrome's pull to refresh and reload the game.
+
+## 2. Drawing less on a phone
+
+### `RenderQuality`
+
+`lib/game/view/render_quality.dart` holds two numbers, and `RenderQuality.forPlatform` picks them:
+
+| Platform | `maxPixelRatio` | `maxFrameRate` |
+| --- | --- | --- |
+| Android, iOS, Fuchsia (including Chrome on a phone: on the web Flutter reports the platform of the browser) | 1.5 | 30 |
+| Everything else | 2 | none (every refresh) |
+
+- **Pixel ratio.** `SceneView` draws at the device pixel ratio by default, and a phone reports 3. That shades nine times the pixels of a plain screen, and the fill rate is what a phone's GPU is worst at. Capped at 1.5 it shades a quarter of that, and on a small screen the difference is hard to see. `pixelRatioFor(devicePixelRatio)` is `min(devicePixelRatio, maxPixelRatio)`.
+- **Frame rate.** `SceneView.maxFrameRate: 30` renders every second refresh on a 60 Hz screen. The simulation uses the real time between frames, so the game runs at the same speed, only drawn less often. It also saves battery.
+
+`scene_factory.dart` passes both to `SceneView`. If a phone handles 60 fps comfortably, raise `maxFrameRate` in `RenderQuality.forPlatform`.
+
+## 3. Measuring: the frame rate in the HUD
+
+`FpsCounter` (`lib/game/view/fps_counter.dart`) counts frames and, twice a second, works out frames per second from the frames and the time they took. `GameView` owns one and feeds it from the scene's tick (including while paused, since the scene keeps drawing).
+
+The `Hud` takes the counter and shows it as a third line under the score and health, in a smaller font (`fpsLabel` in the English and Spanish ARB files, "{fps} fps"). It is always there, on every platform: there is no flag or setting to turn it on.
+
+- The text sits in its own `ValueListenableBuilder`, so only that line rebuilds, twice a second. The rest of the HUD still rebuilds only when the score or health change.
+- It is wrapped in `ExcludeSemantics`: it is a debugging aid, and a screen reader should not read "30 fps" with the score.
+- The counter is optional (`Hud(fps: ...)`), so a `Hud` built without one shows only score and health.
+
+With the 30 fps cap on a phone, a good reading is 30; a lower number is how much the device is struggling.
+
+## What to try next
+
+Not done in this phase, in order of how much I would expect them to help if the numbers are still low:
+
+1. A low-quality mode for phones that turns off the sun's shadows and anti-aliasing (`Scene.antiAliasingMode`).
+2. Fewer nodes: each zombie model is about six parts (legs, arms, jaw, body), so fifty zombies are about three hundred nodes. A lighter model or a lower `Spawner.maxZombies` for phones.
+3. Less per-frame work in the simulation: the separation step does 12 passes over every pair of zombies, and `EntityNodes.sync` rebuilds a set and a list every frame.
+4. `flutter build web --wasm`, which is usually faster than the default build. GitHub Pages cannot send the headers multi-threading needs, so expect a smaller gain.
+
+## Tests
+
+- `arena_test.dart`: the height formula (wide screens keep 30, a phone shows exactly 20 units, nonsense aspect ratios keep the default) and `fitArenaCamera` (portrait raises it, landscape puts it back, an empty size is ignored).
+- `render_quality_test.dart`: phones and desktops, and the pixel ratio cap.
+- `fps_counter_test.dart`: the counter's half-second window.
+- `screens_test.dart` and `accessibility_test.dart`: the HUD leaves the rate out without a counter, shows and follows one, and keeps it out of what a screen reader reads.
+- `game_view_test.dart`: a portrait view raises the camera, a landscape view does not, and the HUD shows the measured rate.
+
+## Not verified
+
+None of this has run on a phone. The tests check the numbers and the wiring, and the release build compiles. Not checked: how much the pixel ratio and frame cap help, whether 20 units across is the right amount of arena for a phone, whether the fog looks too dark at the higher camera, and whether the stick and the overlays sit well in portrait with the phone's notch and gesture bar.

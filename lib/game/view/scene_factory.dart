@@ -4,6 +4,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_scene/scene.dart';
 import 'package:vector_math/vector_math.dart';
@@ -14,6 +15,7 @@ import 'package:zombie_shooter/game/simulation/zombie.dart';
 import 'package:zombie_shooter/game/view/arena.dart';
 import 'package:zombie_shooter/game/view/entity_nodes.dart';
 import 'package:zombie_shooter/game/view/game_view.dart';
+import 'package:zombie_shooter/game/view/render_quality.dart';
 
 /// The real [SceneWidgetBuilder]: a [SceneView] showing the arena and player.
 Widget buildGameScene(BuildContext context, SceneBindings bindings) {
@@ -276,9 +278,13 @@ class _GameSceneState extends State<_GameScene> {
     final scene = _scene;
     if (scene == null) return const SizedBox.expand();
 
+    // Phones draw fewer pixels and frames than a desktop (see RenderQuality).
+    final quality = RenderQuality.forPlatform(defaultTargetPlatform);
     return SceneView(
       scene,
       camera: widget.bindings.camera,
+      pixelRatio: quality.pixelRatioFor(View.of(context).devicePixelRatio),
+      maxFrameRate: quality.maxFrameRate,
       onTick: _onTick,
       errorBuilder: (context, error, retry) =>
           widget.bindings.onError(context, error),

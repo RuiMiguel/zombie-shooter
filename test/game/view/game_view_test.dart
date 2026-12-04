@@ -11,6 +11,7 @@ import 'package:zombie_shooter/game/simulation/player.dart';
 import 'package:zombie_shooter/game/simulation/projectile.dart';
 import 'package:zombie_shooter/game/simulation/simulation_event.dart';
 import 'package:zombie_shooter/game/simulation/zombie.dart';
+import 'package:zombie_shooter/game/view/arena.dart';
 import 'package:zombie_shooter/game/view/game_view.dart';
 import 'package:zombie_shooter/game/view/gpu_unavailable_view.dart';
 import 'package:zombie_shooter/game/view/pause_view.dart';
@@ -58,6 +59,44 @@ void main() {
       await pumpGame(tester);
       expect(find.text('Score: 0'), findsOneWidget);
       expect(find.text('Health: ${Player.maxHealth}'), findsOneWidget);
+    });
+
+    group('phone screens', () {
+      testWidgets('a portrait view raises the camera to show enough', (
+        tester,
+      ) async {
+        tester.view
+          ..physicalSize = const Size(360, 780)
+          ..devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        await pumpGame(tester);
+        expect(bindings.camera.position.y, greaterThan(arenaCameraHeight));
+      });
+
+      testWidgets('a landscape view keeps the default camera height', (
+        tester,
+      ) async {
+        tester.view
+          ..physicalSize = const Size(1280, 720)
+          ..devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        await pumpGame(tester);
+        expect(bindings.camera.position.y, arenaCameraHeight);
+      });
+    });
+
+    group('frame rate readout', () {
+      testWidgets('is always in the HUD and follows the frame rate', (
+        tester,
+      ) async {
+        await pumpGame(tester);
+        expect(find.text('0 fps'), findsOneWidget);
+        for (var i = 0; i < 32; i++) {
+          bindings.onTick(1 / 64);
+        }
+        await tester.pump();
+        expect(find.text('64 fps'), findsOneWidget);
+      });
     });
 
     group('sound', () {

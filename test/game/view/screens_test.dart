@@ -2,6 +2,7 @@ import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:zombie_shooter/game/cubit/cubit.dart';
+import 'package:zombie_shooter/game/view/fps_counter.dart';
 import 'package:zombie_shooter/game/view/game_over_view.dart';
 import 'package:zombie_shooter/game/view/hud.dart';
 import 'package:zombie_shooter/game/view/menu_view.dart';
@@ -35,6 +36,28 @@ void main() {
       await tester.pumpApp(const Hud(), gameCubit: cubit);
       expect(find.text('Score: 30'), findsOneWidget);
       expect(find.text('Health: 70'), findsOneWidget);
+    });
+
+    testWidgets('leaves the frame rate out unless given a counter', (
+      tester,
+    ) async {
+      when(() => cubit.state)
+          .thenReturn(const GameState(status: GameStatus.playing));
+      await tester.pumpApp(const Hud(), gameCubit: cubit);
+      expect(find.textContaining('fps'), findsNothing);
+    });
+
+    testWidgets('shows the frame rate of a counter and follows it', (
+      tester,
+    ) async {
+      when(() => cubit.state)
+          .thenReturn(const GameState(status: GameStatus.playing));
+      final counter = FpsCounter();
+      await tester.pumpApp(Hud(fps: counter), gameCubit: cubit);
+      expect(find.text('0 fps'), findsOneWidget);
+      counter.fps.value = 42;
+      await tester.pump();
+      expect(find.text('42 fps'), findsOneWidget);
     });
   });
 

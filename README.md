@@ -70,6 +70,7 @@ input devices -> InputSnapshot -> Simulation.step(dt) -> events -> GameCubit -> 
 | 11. Assets and first model | `feat: asset pipeline and first model` | Build hook, `loadScene`, a .glb zombie, zombies face their heading |
 | 12. Collision rules and models | `feat: collision rules and character models` | Separation, solidity, who pushes whom, a soldier player, a model for every zombie |
 | 13. Sound | `feat: sound` | Shot, hit and music sounds, hit sounds declared by `Hittable`, through `GameAudio` |
+| 14. Phones | `feat: run well on phones` | A camera that fits narrow screens, a lower pixel ratio and frame cap on phones, the frame rate in the HUD |
 
 ### Controls
 

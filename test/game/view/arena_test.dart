@@ -7,6 +7,56 @@ import 'package:zombie_shooter/game/simulation/simulation.dart';
 import 'package:zombie_shooter/game/view/arena.dart';
 
 void main() {
+  group('arenaCameraHeightFor', () {
+    final fov = buildArenaCamera().fovRadiansY;
+
+    double widthShown(double height, double aspect) =>
+        2 * height * math.tan(fov / 2) * aspect;
+
+    test('a wide screen keeps the default height', () {
+      expect(arenaCameraHeightFor(16 / 9, fovRadiansY: fov), arenaCameraHeight);
+    });
+
+    test('a narrow screen rises until the minimum width fits', () {
+      const phone = 360 / 780;
+      final height = arenaCameraHeightFor(phone, fovRadiansY: fov);
+      expect(height, greaterThan(arenaCameraHeight));
+      expect(widthShown(height, phone), closeTo(arenaMinVisibleWidth, 1e-9));
+    });
+
+    test('a nonsense aspect ratio keeps the default', () {
+      for (final aspect in [0.0, -1.0, double.nan, double.infinity]) {
+        expect(
+          arenaCameraHeightFor(aspect, fovRadiansY: fov),
+          arenaCameraHeight,
+        );
+      }
+    });
+  });
+
+  group('fitArenaCamera', () {
+    test('moves the camera up for a portrait view, keeping it overhead', () {
+      final camera = buildArenaCamera();
+      fitArenaCamera(camera, const Size(360, 780));
+      expect(camera.position.y, greaterThan(arenaCameraHeight));
+      expect(camera.position.x, 0);
+      expect(camera.position.z, 0);
+    });
+
+    test('puts it back for a landscape view', () {
+      final camera = buildArenaCamera();
+      fitArenaCamera(camera, const Size(360, 780));
+      fitArenaCamera(camera, const Size(1280, 720));
+      expect(camera.position.y, arenaCameraHeight);
+    });
+
+    test('ignores a view with no size', () {
+      final camera = buildArenaCamera();
+      fitArenaCamera(camera, Size.zero);
+      expect(camera.position.y, arenaCameraHeight);
+    });
+  });
+
   group('buildArenaCamera', () {
     test('hovers directly above the arena center, looking at the origin', () {
       final camera = buildArenaCamera();

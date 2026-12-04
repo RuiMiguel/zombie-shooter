@@ -30,6 +30,15 @@
             }
         }
     },
+    "fpsLabel": "{fps} fps",
+    "@fpsLabel": {
+        "description": "Fotogramas por segundo mostrados en el HUD",
+        "placeholders": {
+            "fps": {
+                "type": "int"
+            }
+        }
+    },
     "gameOverTitle": "Fin del juego",
     "@gameOverTitle": {
         "description": "Título de la pantalla de fin del juego"

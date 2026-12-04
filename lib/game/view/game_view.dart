@@ -15,6 +15,7 @@ import 'package:zombie_shooter/game/simulation/simulation.dart';
 import 'package:zombie_shooter/game/simulation/simulation_event.dart';
 import 'package:zombie_shooter/game/simulation/spawner.dart';
 import 'package:zombie_shooter/game/view/arena.dart';
+import 'package:zombie_shooter/game/view/fps_counter.dart';
 import 'package:zombie_shooter/game/view/gpu_unavailable_view.dart';
 import 'package:zombie_shooter/game/view/hud.dart';
 import 'package:zombie_shooter/game/view/pause_button.dart';
@@ -84,6 +85,7 @@ class _GameViewState extends State<GameView> {
   final _stick = StickMovement();
   final _aim = PointerAim();
   final _resolver = InputResolver();
+  final _fps = FpsCounter();
 
   /// The one camera: the scene renders through it and aiming unprojects
   /// through it, so the two can never disagree.
@@ -137,6 +139,7 @@ class _GameViewState extends State<GameView> {
   }
 
   void _onTick(double deltaSeconds) {
+    _fps.tick(deltaSeconds);
     if (_cubit.state.status == GameStatus.paused) return;
     final step = _clock.advance(deltaSeconds);
     if (step == 0) return;
@@ -197,6 +200,8 @@ class _GameViewState extends State<GameView> {
                   // The scene fills this space; aiming needs its size to turn
                   // a mouse position into a ray.
                   _viewSize = constraints.biggest;
+                  // A narrow screen needs the camera higher to show enough.
+                  fitArenaCamera(_camera, _viewSize);
                   return KeyboardInput(
                     movement: _keyboard,
                     focusNode: _focus,
@@ -222,7 +227,7 @@ class _GameViewState extends State<GameView> {
                               ),
                             ),
                             // Touches fall through the HUD to the input below.
-                            const IgnorePointer(child: Hud()),
+                            IgnorePointer(child: Hud(fps: _fps)),
                           ],
                         ),
                       ),

@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:zombie_shooter/game/cubit/cubit.dart';
+import 'package:zombie_shooter/game/view/fps_counter.dart';
 import 'package:zombie_shooter/game/view/game_over_view.dart';
 import 'package:zombie_shooter/game/view/hud.dart';
 import 'package:zombie_shooter/game/view/menu_view.dart';
@@ -58,6 +59,14 @@ void main() {
       await tester.pumpApp(const MenuView(), gameCubit: cubit);
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
       verify(() => cubit.start()).called(1);
+    });
+
+    testWidgets('a screen reader does not read the frame rate', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpApp(Hud(fps: FpsCounter()), gameCubit: cubit);
+      final label = tester.getSemantics(find.text('Score: 30')).label;
+      expect(label, isNot(contains('fps')));
+      handle.dispose();
     });
 
     testWidgets('the HUD reads score and health as one node', (tester) async {

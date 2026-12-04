@@ -19,6 +19,12 @@
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
   <meta name="description" content="A flutter_scene 3D zombie shooter sample game.">
+  <!-- Fill the phone screen at its real width, and never zoom or scroll. -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <style>
+    /* Dragging the stick down must not pull the page to refresh. */
+    html, body { overscroll-behavior: none; touch-action: none; }
+  </style>
 
   <!-- iOS meta tags & icons -->
   <meta name="apple-mobile-web-app-capable" content="yes">

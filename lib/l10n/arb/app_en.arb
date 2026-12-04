@@ -30,6 +30,15 @@
             }
         }
     },
+    "fpsLabel": "{fps} fps",
+    "@fpsLabel": {
+        "description": "Frames per second shown on the HUD",
+        "placeholders": {
+            "fps": {
+                "type": "int"
+            }
+        }
+    },
     "gameOverTitle": "Game over",
     "@gameOverTitle": {
         "description": "Heading of the game-over screen"
