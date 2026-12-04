@@ -114,7 +114,9 @@ class Simulation {
 
   void _moveZombies(double dt) {
     for (final zombie in _zombies) {
-      zombie.chase(player.x, player.z, dt);
+      zombie
+        ..tick(dt)
+        ..chase(player.x, player.z, dt);
     }
   }
 

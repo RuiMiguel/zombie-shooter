@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zombie_shooter/game/simulation/projectile.dart';
+import 'package:zombie_shooter/game/simulation/wall.dart';
 import 'package:zombie_shooter/game/simulation/zombie.dart';
 
 void main() {
@@ -38,12 +39,20 @@ void main() {
       expect(brute.hitDamage, ZombieType.brute.contactDamage);
     });
 
-    test('a brute survives bullets a basic zombie would not', () {
-      final bullet = Projectile(x: 0, z: 0, velocityX: 0, velocityZ: 0);
-      final brute = Zombie(x: 0, z: 0, type: ZombieType.brute)..onHit(bullet);
-      final basic = Zombie(x: 0, z: 0)..onHit(bullet);
-      expect(brute.isActive, isTrue);
-      expect(basic.isActive, isFalse);
+    test('bullets to kill: fast 1, basic 2, brute 5', () {
+      for (final (type, bullets) in [
+        (ZombieType.fast, 1),
+        (ZombieType.basic, 2),
+        (ZombieType.brute, 5),
+      ]) {
+        final zombie = Zombie(x: 0, z: 0, type: type);
+        for (var i = 1; i < bullets; i++) {
+          zombie.onHit(Projectile(x: 0, z: 0, velocityX: 0, velocityZ: 0));
+          expect(zombie.isActive, isTrue, reason: '$type after $i');
+        }
+        zombie.onHit(Projectile(x: 0, z: 0, velocityX: 0, velocityZ: 0));
+        expect(zombie.isActive, isFalse, reason: '$type after $bullets');
+      }
     });
 
     test('faces the way it walks', () {
@@ -66,6 +75,38 @@ void main() {
         ..z = 2
         ..chase(2, 2, 1);
       expect(zombie.heading, heading);
+    });
+
+    group('hit reaction', () {
+      Projectile bullet() => Projectile(x: 0, z: 0, velocityX: 0, velocityZ: 0);
+
+      test('a bullet that does not kill makes it reel', () {
+        final brute = Zombie(x: 0, z: 0, type: ZombieType.brute)
+          ..onHit(bullet());
+        expect(brute.hitTimer, Zombie.hitReaction);
+      });
+
+      test('a killing bullet does not', () {
+        final zombie = Zombie(x: 0, z: 0, type: ZombieType.fast)
+          ..onHit(bullet());
+        expect(zombie.isActive, isFalse);
+        expect(zombie.hitTimer, 0);
+      });
+
+      test('touching something harmless does not', () {
+        final brute = Zombie(x: 0, z: 0, type: ZombieType.brute)
+          ..onHit(const Wall(x: 0, z: 0, halfWidth: 1, halfDepth: 1));
+        expect(brute.hitTimer, 0);
+      });
+
+      test('counts down to zero and stays there', () {
+        final brute = Zombie(x: 0, z: 0, type: ZombieType.brute)
+          ..onHit(bullet())
+          ..tick(0.1);
+        expect(brute.hitTimer, closeTo(Zombie.hitReaction - 0.1, 1e-9));
+        brute.tick(10);
+        expect(brute.hitTimer, 0);
+      });
     });
 
     test('does not move when already on the target', () {

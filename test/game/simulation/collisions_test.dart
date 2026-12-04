@@ -87,8 +87,8 @@ void main() {
 
     test('a bullet hits only the deepest zombie it overlaps', () {
       final shot = bullet(0, 0);
-      final near = Zombie(x: 0.2, z: 0);
-      final far = Zombie(x: -0.5, z: 0);
+      final near = Zombie(x: 0.2, z: 0)..health = 1;
+      final far = Zombie(x: -0.5, z: 0)..health = 1;
       collisions.resolve([shot, near, far]);
       expect(near.isActive, isFalse);
       expect(far.isActive, isTrue);
@@ -103,7 +103,7 @@ void main() {
     test('a spent bullet cannot hit again', () {
       final first = bullet(0, 0);
       final second = bullet(0, 0);
-      final target = Zombie(x: 0, z: 0);
+      final target = Zombie(x: 0, z: 0)..health = 1;
       collisions.resolve([first, target, second]);
       // The zombie died to the first bullet, so the second is untouched.
       expect(first.isSpent, isTrue);
@@ -112,7 +112,7 @@ void main() {
 
     test('a zombie killed this pass cannot hurt the player', () {
       final player = Player();
-      final zombie = Zombie(x: 0.6, z: 0);
+      final zombie = Zombie(x: 0.6, z: 0)..health = 1;
       final shot = bullet(0.6, 0);
       collisions.resolve([player, zombie, shot]);
       expect(player.health, Player.maxHealth);

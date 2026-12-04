@@ -81,7 +81,7 @@ void main() {
     test('a bullet that kills a zombie reports a zombie hit', () {
       final events = <SimulationEvent>[];
       final simulation = Simulation(
-        zombies: [Zombie(x: 0.6, z: 0)],
+        zombies: [Zombie(x: 0.6, z: 0)..health = 1],
         onEvent: events.add,
       )..step(0.01, const InputSnapshot(firing: true, aim: (x: 5.0, z: 0.0)));
       expect(
@@ -334,7 +334,7 @@ void main() {
     });
 
     test('a projectile kills a zombie and is consumed', () {
-      final simulation = world([Zombie(x: 3, z: 0)])
+      final simulation = world([Zombie(x: 3, z: 0)..health = 1])
         ..step(0.1, const InputSnapshot(firing: true, aim: (x: 5.0, z: 0.0)))
         ..step(0.1, InputSnapshot.idle);
       expect(simulation.zombies, isEmpty);
@@ -344,9 +344,16 @@ void main() {
     });
 
     test('a projectile kills only the nearest zombie it overlaps', () {
-      final simulation = world([Zombie(x: 0.4, z: 0), Zombie(x: -0.4, z: 0.1)])
-        // Fired at the player's feet with both zombies in reach.
-        ..step(0.01, const InputSnapshot(firing: true, aim: (x: 1.0, z: 0.0)));
+      final simulation =
+          world([
+              Zombie(x: 0.4, z: 0)..health = 1,
+              Zombie(x: -0.4, z: 0.1)..health = 1,
+            ])
+            // Fired at the player's feet with both zombies in reach.
+            ..step(
+              0.01,
+              const InputSnapshot(firing: true, aim: (x: 1.0, z: 0.0)),
+            );
       expect(events.whereType<ZombieKilled>(), hasLength(1));
       expect(simulation.zombies, hasLength(1));
     });
@@ -433,7 +440,7 @@ void main() {
 
     test('a zombie shot this tick does not hurt the player', () {
       // The zombie touches the player, and the new bullet starts on top of it.
-      world([Zombie(x: 0.6, z: 0)])
+      world([Zombie(x: 0.6, z: 0)..health = 1])
           .step(0.01, const InputSnapshot(firing: true, aim: (x: 1.0, z: 0.0)));
       expect(events.whereType<ZombieKilled>(), hasLength(1));
       expect(events.whereType<PlayerHit>(), isEmpty);

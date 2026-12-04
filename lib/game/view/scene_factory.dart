@@ -15,6 +15,7 @@ import 'package:zombie_shooter/game/simulation/zombie.dart';
 import 'package:zombie_shooter/game/view/arena.dart';
 import 'package:zombie_shooter/game/view/entity_nodes.dart';
 import 'package:zombie_shooter/game/view/game_view.dart';
+import 'package:zombie_shooter/game/view/hit_blend.dart';
 import 'package:zombie_shooter/game/view/render_quality.dart';
 
 /// The real [SceneWidgetBuilder]: a [SceneView] showing the arena and player.
@@ -179,28 +180,34 @@ class _GameSceneState extends State<_GameScene> {
       scale: _zombieModelScales[type]!,
     );
     if (_quality.animateNodes) {
-      for (final clip in _walkClips(model, startAt: _random.nextDouble())) {
+      final walk = _walkClips(model, startAt: _random.nextDouble());
+      for (final clip in walk) {
         clip.play();
+      }
+      // The flinch: a clip that stays idle until the zombie is hit.
+      for (final animation in model.parsedAnimations) {
+        if (animation.name != 'hit') continue;
+        final hit = model.createAnimationClip(animation)
+          ..weight = 0
+          // Fit the clip into the simulation's reaction time.
+          ..playbackTimeScale = animation.endTime / Zombie.hitReaction;
+        node.addComponent(_ZombieAnimator(zombie, walk: walk, hit: hit));
       }
     }
     return node;
   }
 
-  /// Creates a looping clip for each animation stored inside the .glb (legs,
-  /// arms and jaw keyframed in Blender), paused. The engine advances playing
-  /// clips every frame; nothing here moves a limb. [startAt] (0 to 1) is how
-  /// far into the cycle they start, the same in every clip so the parts stay
-  /// in step with each other.
-  ///
-  /// Blender can export one animation per object (`arm_lAction`,
-  /// `leg_rAction`, ...) instead of a single one, so every animation in the
-  /// file gets a clip, not just the first.
+  /// Creates a looping clip for the `walk` animation stored inside the .glb
+  /// (the bones' keyframes, made in Blender), paused. The engine advances
+  /// playing clips every frame; nothing here moves a limb. [startAt] (0 to 1)
+  /// is how far into the cycle it starts.
   List<AnimationClip> _walkClips(Node model, {double startAt = 0}) {
     return [
       for (final animation in model.parsedAnimations)
-        model.createAnimationClip(animation)
-          ..loop = true
-          ..playbackTime = startAt * animation.endTime,
+        if (animation.name == 'walk')
+          model.createAnimationClip(animation)
+            ..loop = true
+            ..playbackTime = startAt * animation.endTime,
     ];
   }
 
@@ -297,5 +304,35 @@ class _GameSceneState extends State<_GameScene> {
       errorBuilder: (context, error, retry) =>
           widget.bindings.onError(context, error),
     );
+  }
+}
+
+/// Plays a zombie's flinch when it is hit, blended over its walk.
+///
+/// A component belongs to a node and the engine calls [update] on it every
+/// frame, before it advances the node's animations, so the clips' weights set
+/// here are the ones that frame uses.
+class _ZombieAnimator extends Component {
+  new(this.zombie, {required this.walk, required this.hit});
+
+  final Zombie zombie;
+  final List<AnimationClip> walk;
+  final AnimationClip hit;
+
+  /// The reaction time left on the previous frame: a bigger value now means a
+  /// new hit, which restarts the flinch even while one is playing.
+  double _lastTimer = 0;
+
+  @override
+  void update(double deltaSeconds) {
+    final timer = zombie.hitTimer;
+    if (timer > _lastTimer) hit.replay();
+    _lastTimer = timer;
+
+    final flinch = hitBlendFor(timer);
+    hit.weight = flinch;
+    for (final clip in walk) {
+      clip.weight = 1 - flinch;
+    }
   }
 }

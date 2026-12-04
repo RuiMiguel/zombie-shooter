@@ -6,9 +6,9 @@ import 'package:zombie_shooter/game/simulation/hittable.dart';
 /// different numbers, so a new kind is one more entry here (and a color in the
 /// scene).
 enum ZombieType {
-  /// The default: one bullet kills it.
+  /// The default: two bullets kill it.
   basic(
-    health: 1,
+    health: 2,
     speed: 3,
     radius: 0.5,
     height: 1,
@@ -90,6 +90,13 @@ class Zombie with Hittable {
 
   int health;
 
+  /// How long a zombie reels after a hit that does not kill it, in seconds.
+  static const hitReaction = 0.35;
+
+  /// Seconds of the hit reaction left (0 when it is not reeling). The view
+  /// plays a flinch while it counts down; it has no effect on the rules.
+  double hitTimer = 0;
+
   /// The way it faces, in radians around the vertical axis: 0 looks along +Z
   /// and a positive angle turns toward +X. It turns toward where it walks.
   double heading = 0;
@@ -117,7 +124,13 @@ class Zombie with Hittable {
       other.hitDamage > 0 ? HitSound.zombieHit : null;
 
   @override
-  void onHit(Hittable other) => health -= other.hitDamage;
+  void onHit(Hittable other) {
+    health -= other.hitDamage;
+    if (other.hitDamage > 0 && health > 0) hitTimer = hitReaction;
+  }
+
+  /// Counts the hit reaction down by [dt] seconds.
+  void tick(double dt) => hitTimer = math.max(0, hitTimer - dt);
 
   @override
   void pushOut(double dx, double dz) {

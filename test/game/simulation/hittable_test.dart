@@ -98,7 +98,7 @@ void main() {
 
   group('Zombie as Hittable', () {
     test('loses health to a bullet and dies', () {
-      final zombie = Zombie(x: 0, z: 0);
+      final zombie = Zombie(x: 0, z: 0)..health = 1;
       expect(zombie.layer, HitLayer.zombie);
       expect(zombie.hitRadius, ZombieType.basic.radius);
       expect(zombie.hitDamage, ZombieType.basic.contactDamage);
