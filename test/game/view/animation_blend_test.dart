@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zombie_shooter/game/simulation/zombie.dart';
-import 'package:zombie_shooter/game/view/hit_blend.dart';
+import 'package:zombie_shooter/game/view/animation_blend.dart';
 
 void main() {
   group('hitBlendFor', () {
@@ -23,6 +23,21 @@ void main() {
     test('fades out at the end', () {
       expect(hitBlendFor(hitBlendEdge / 2), closeTo(0.5, 1e-9));
       expect(hitBlendFor(hitBlendEdge * 2), 1);
+    });
+  });
+
+  group('dieBlendFor', () {
+    test('starts at zero the moment of death and fades in', () {
+      expect(dieBlendFor(Zombie.deathDuration), 0);
+      expect(
+        dieBlendFor(Zombie.deathDuration - dieBlendEdge / 2),
+        closeTo(0.5, 1e-9),
+      );
+    });
+
+    test('is complete for the rest of the time on the ground', () {
+      expect(dieBlendFor(Zombie.deathDuration / 2), 1);
+      expect(dieBlendFor(0), 1);
     });
   });
 }

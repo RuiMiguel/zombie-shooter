@@ -61,6 +61,11 @@ class Simulation {
   final List<Zombie> _zombies = [];
   late final List<Zombie> zombies = UnmodifiableListView(_zombies);
 
+  /// Zombies that were just killed. They take no part in the rules; they stay
+  /// for `Zombie.deathDuration` so the view can show them fall.
+  final List<Zombie> _corpses = [];
+  late final List<Zombie> corpses = UnmodifiableListView(_corpses);
+
   double _cooldown = 0;
   static const _collisions = Collisions();
 
@@ -74,6 +79,7 @@ class Simulation {
   void step(double dt, InputSnapshot input) {
     if (isOver) return;
     player.tick(dt);
+    _tickCorpses(dt);
     _movePlayer(dt, input);
     _advanceProjectiles(dt);
     _fire(dt, input);
@@ -104,12 +110,20 @@ class Simulation {
     final dead = _zombies.where((zombie) => !zombie.isActive).toList();
     for (final zombie in dead) {
       _zombies.remove(zombie);
+      _corpses.add(zombie);
       onEvent?.call(ZombieKilled(zombie.type.points));
     }
     if (player.health < healthBefore) {
       onEvent?.call(PlayerHit(player.health));
       if (isOver) onEvent?.call(const PlayerDied());
     }
+  }
+
+  void _tickCorpses(double dt) {
+    for (final corpse in _corpses) {
+      corpse.tick(dt);
+    }
+    _corpses.removeWhere((corpse) => corpse.deathTimer <= 0);
   }
 
   void _moveZombies(double dt) {

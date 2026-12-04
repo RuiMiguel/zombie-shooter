@@ -15,8 +15,9 @@ import 'package:zombie_shooter/game/simulation/zombie.dart';
 import 'package:zombie_shooter/game/view/arena.dart';
 import 'package:zombie_shooter/game/view/entity_nodes.dart';
 import 'package:zombie_shooter/game/view/game_view.dart';
-import 'package:zombie_shooter/game/view/hit_blend.dart';
+import 'package:zombie_shooter/game/view/player_animator.dart';
 import 'package:zombie_shooter/game/view/render_quality.dart';
+import 'package:zombie_shooter/game/view/zombie_animator.dart';
 
 /// The real [SceneWidgetBuilder]: a [SceneView] showing the arena and player.
 Widget buildGameScene(BuildContext context, SceneBindings bindings) {
@@ -63,10 +64,6 @@ class _GameSceneState extends State<_GameScene> {
   Scene? _scene;
   Node? _playerNode;
 
-  /// The soldier's walk clips, played only while the player is moving.
-  List<AnimationClip> _playerWalk = const [];
-  double _lastPlayerX = 0;
-  double _lastPlayerZ = 0;
   ProjectileNodes? _projectileNodes;
   ZombieNodes? _zombieNodes;
   Object? _error;
@@ -89,8 +86,14 @@ class _GameSceneState extends State<_GameScene> {
         centerY: playerCapsuleHeight / 2 + Player.radius,
         scale: _playerModelScale,
       );
-      // Unlike a zombie, the soldier stands still when the player does.
-      final playerWalk = _walkClips(player.children.single);
+      if (_quality.animateNodes) {
+        player.addComponent(
+          PlayerAnimator(
+            widget.bindings.simulation.player,
+            model: player.children.single,
+          ),
+        );
+      }
       // One mesh shared by every bullet node: geometry and material are GPU
       // resources, so they are created once, not per shot.
       final bulletMesh = Mesh(
@@ -142,7 +145,6 @@ class _GameSceneState extends State<_GameScene> {
       setState(() {
         _scene = scene;
         _playerNode = player;
-        _playerWalk = playerWalk;
         _projectileNodes = projectileNodes;
         _zombieNodes = zombieNodes;
       });
@@ -180,35 +182,11 @@ class _GameSceneState extends State<_GameScene> {
       scale: _zombieModelScales[type]!,
     );
     if (_quality.animateNodes) {
-      final walk = _walkClips(model, startAt: _random.nextDouble());
-      for (final clip in walk) {
-        clip.play();
-      }
-      // The flinch: a clip that stays idle until the zombie is hit.
-      for (final animation in model.parsedAnimations) {
-        if (animation.name != 'hit') continue;
-        final hit = model.createAnimationClip(animation)
-          ..weight = 0
-          // Fit the clip into the simulation's reaction time.
-          ..playbackTimeScale = animation.endTime / Zombie.hitReaction;
-        node.addComponent(_ZombieAnimator(zombie, walk: walk, hit: hit));
-      }
+      node.addComponent(
+        ZombieAnimator(zombie, model: model, startAt: _random.nextDouble()),
+      );
     }
     return node;
-  }
-
-  /// Creates a looping clip for the `walk` animation stored inside the .glb
-  /// (the bones' keyframes, made in Blender), paused. The engine advances
-  /// playing clips every frame; nothing here moves a limb. [startAt] (0 to 1)
-  /// is how far into the cycle it starts.
-  List<AnimationClip> _walkClips(Node model, {double startAt = 0}) {
-    return [
-      for (final animation in model.parsedAnimations)
-        if (animation.name == 'walk')
-          model.createAnimationClip(animation)
-            ..loop = true
-            ..playbackTime = startAt * animation.endTime,
-    ];
   }
 
   /// Dims the default ambient light and adds a thin dark fog, so the sun and
@@ -264,20 +242,12 @@ class _GameSceneState extends State<_GameScene> {
     final simulation = widget.bindings.simulation;
     final node = _playerNode;
     if (node != null) syncPlayerNode(node, simulation.player);
-    _animatePlayer(simulation.player);
     _projectileNodes?.sync(simulation.projectiles);
-    _zombieNodes?.sync(simulation.zombies);
-  }
-
-  /// Plays the soldier's walk only while the player is actually moving.
-  void _animatePlayer(Player player) {
-    if (!_quality.animateNodes) return;
-    final moved = player.x != _lastPlayerX || player.z != _lastPlayerZ;
-    _lastPlayerX = player.x;
-    _lastPlayerZ = player.z;
-    for (final clip in _playerWalk) {
-      moved ? clip.play() : clip.pause();
-    }
+    // Dead zombies stay a moment to fall, but only when they can animate.
+    _zombieNodes?.sync([
+      ...simulation.zombies,
+      if (_quality.animateNodes) ...simulation.corpses,
+    ]);
   }
 
   @override
@@ -304,35 +274,5 @@ class _GameSceneState extends State<_GameScene> {
       errorBuilder: (context, error, retry) =>
           widget.bindings.onError(context, error),
     );
-  }
-}
-
-/// Plays a zombie's flinch when it is hit, blended over its walk.
-///
-/// A component belongs to a node and the engine calls [update] on it every
-/// frame, before it advances the node's animations, so the clips' weights set
-/// here are the ones that frame uses.
-class _ZombieAnimator extends Component {
-  new(this.zombie, {required this.walk, required this.hit});
-
-  final Zombie zombie;
-  final List<AnimationClip> walk;
-  final AnimationClip hit;
-
-  /// The reaction time left on the previous frame: a bigger value now means a
-  /// new hit, which restarts the flinch even while one is playing.
-  double _lastTimer = 0;
-
-  @override
-  void update(double deltaSeconds) {
-    final timer = zombie.hitTimer;
-    if (timer > _lastTimer) hit.replay();
-    _lastTimer = timer;
-
-    final flinch = hitBlendFor(timer);
-    hit.weight = flinch;
-    for (final clip in walk) {
-      clip.weight = 1 - flinch;
-    }
   }
 }

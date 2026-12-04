@@ -93,6 +93,20 @@ void main() {
         expect(zombie.hitTimer, 0);
       });
 
+      test('a killing bullet starts the death timer, which counts down', () {
+        final zombie = Zombie(x: 0, z: 0, type: ZombieType.fast)
+          ..onHit(bullet());
+        expect(zombie.deathTimer, Zombie.deathDuration);
+        zombie.tick(0.4);
+        expect(zombie.deathTimer, closeTo(Zombie.deathDuration - 0.4, 1e-9));
+        zombie.tick(10);
+        expect(zombie.deathTimer, 0);
+      });
+
+      test('a living zombie has no death timer', () {
+        expect(Zombie(x: 0, z: 0).deathTimer, 0);
+      });
+
       test('touching something harmless does not', () {
         final brute = Zombie(x: 0, z: 0, type: ZombieType.brute)
           ..onHit(const Wall(x: 0, z: 0, halfWidth: 1, halfDepth: 1));

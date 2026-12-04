@@ -343,6 +343,17 @@ void main() {
       expect(kill.points, ZombieType.basic.points);
     });
 
+    test('a killed zombie lies there for a while, then goes', () {
+      final victim = Zombie(x: 3, z: 0)..health = 1;
+      final simulation = world([victim])
+        ..step(0.1, const InputSnapshot(firing: true, aim: (x: 5.0, z: 0.0)))
+        ..step(0.1, InputSnapshot.idle);
+      expect(simulation.zombies, isEmpty);
+      expect(simulation.corpses, [victim]);
+      simulation.step(Zombie.deathDuration + 0.1, InputSnapshot.idle);
+      expect(simulation.corpses, isEmpty);
+    });
+
     test('a projectile kills only the nearest zombie it overlaps', () {
       final simulation =
           world([

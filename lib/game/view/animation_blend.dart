@@ -17,3 +17,14 @@ double hitBlendFor(double hitTimer) {
   final nearestEdge = math.min(elapsed, hitTimer);
   return (nearestEdge / hitBlendEdge).clamp(0, 1);
 }
+
+/// Seconds the fall takes to fade in once a zombie dies, so the walk does not
+/// snap into it.
+const dieBlendEdge = 0.08;
+
+/// How much of the fall (0 to 1) to show for a dead zombie that has
+/// [deathTimer] seconds left; the walk gets the rest.
+double dieBlendFor(double deathTimer) {
+  final elapsed = Zombie.deathDuration - deathTimer;
+  return (elapsed / dieBlendEdge).clamp(0, 1);
+}

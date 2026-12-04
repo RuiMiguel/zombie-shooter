@@ -100,13 +100,21 @@ Not done in this phase, in order of how much I would expect them to help if the 
 None of this has run on a phone. The tests check the numbers and the wiring, and the release build compiles. Not checked: how much the pixel ratio and frame cap help, whether 20 units across is the right amount of arena for a phone, whether the fog looks too dark at the higher camera, and whether the stick and the overlays sit well in portrait with the phone's notch and gesture bar.
 
 
-## 4. A flinch when a zombie is hit
+## 4. Animations chosen by components: walk, hit, die
 
-With one skinned mesh per model, a zombie can carry more than one animation. Each rig now has two actions, `walk` and `hit` (the whole body leans back about 0.4 radians from the hips and returns, in nine frames), exported together in the same `.glb`.
+With one skinned mesh per model, a zombie can carry several animations. Each rig now has three actions in the same `.glb`: `walk`, `hit` (the body leans back about 0.4 radians from the hips and returns, nine frames) and `die` (it falls backward from the heels onto its back and stays down, thirteen frames, lifted so it rests on the ground and not in it). The models face -Y in Blender (the eyes, mouth and hands are on that side), so "back" is +Y; the first version of these two actions leaned forward until a check of where the face was caught it.
 
-- **Simulation:** `Zombie.hitTimer` is set to `Zombie.hitReaction` (0.35 s) when a bullet hurts it without killing it, and `tick(dt)` counts it down. It does not change any rule, it is only a fact the view can read. The simulation still knows nothing about clips.
-- **Blend weight:** `hitBlendFor(hitTimer)` (`hit_blend.dart`, tested) says how much of the flinch to show: it fades in over 0.06 s, holds and fades out, and the walk gets the rest.
-- **Component:** `_ZombieAnimator` is a flutter_scene `Component` on each zombie's node. The engine calls its `update` every frame before it advances the node's animations, so it sets the weights of the `walk` and `hit` clips and restarts the `hit` clip with `replay()` when a new hit raises the timer (also in the middle of a flinch). Clips are blended by weight by the engine.
-- **Models:** `walk` only is looked for by `_walkClips`, so the player (whose file also has a `hit`) keeps walking as before.
+Which animation shows is decided by flutter_scene **components**, one file each, instead of private helpers inside `scene_factory.dart`:
 
-Not checked in the running game, as the rest of this phase: the look of the lean and whether the blend feels right.
+- **`ZombieAnimator`** (`zombie_animator.dart`) is a `Component` on each zombie's node. It builds the zombie's `walk`, `hit` and `die` clips from the model and, every frame (the engine calls a component before it advances the node's animations), sets their blend weights from the zombie's state. It restarts the flinch when a new hit raises the timer, also in the middle of a flinch.
+- **`PlayerAnimator`** (`player_animator.dart`) does the soldier's walk: it plays the `walk` clip only while the player's position changes.
+- **`clipNamed`** (`animation_clips.dart`) finds an animation by name in a model and, with `fitTo`, scales it to a number of seconds, so the game decides how long a flinch or a fall lasts and not the frame count in Blender.
+- **`hitBlendFor` and `dieBlendFor`** (`animation_blend.dart`, tested) are the pure part: how much of the flinch or the fall to show, with a short fade at the edges so the walk does not snap.
+
+The simulation only exposes facts, and knows nothing about clips:
+
+- `Zombie.hitTimer` is set to `Zombie.hitReaction` (0.35 s) when a bullet hurts it without killing it.
+- When a bullet kills it, `deathTimer` is set to `Zombie.deathDuration` (1 s) and the zombie moves from `Simulation.zombies` to `Simulation.corpses`. Corpses take no part in the rules (not in collisions, not counted by the spawner) and are dropped when the timer ends. The fall itself takes `Zombie.fallDuration` (0.5 s); the rest of the time it lies still.
+- The scene draws `zombies` and `corpses`; with model animations off (`RenderQuality.animateNodes`) it draws only `zombies`, since a corpse that cannot fall would just stand there.
+
+Not checked in the running game: how the lean and the fall look, and whether a cloned zombie keeps all three clips.

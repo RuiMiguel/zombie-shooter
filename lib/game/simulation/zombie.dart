@@ -97,6 +97,16 @@ class Zombie with Hittable {
   /// plays a flinch while it counts down; it has no effect on the rules.
   double hitTimer = 0;
 
+  /// How long a dead zombie stays on the ground before it is removed, in
+  /// seconds, so the view can play its fall.
+  static const deathDuration = 1.0;
+
+  /// How long the fall itself takes; the rest of [deathDuration] it lies still.
+  static const fallDuration = 0.5;
+
+  /// Seconds left before a dead zombie is removed (0 while it is alive).
+  double deathTimer = 0;
+
   /// The way it faces, in radians around the vertical axis: 0 looks along +Z
   /// and a positive angle turns toward +X. It turns toward where it walks.
   double heading = 0;
@@ -126,11 +136,20 @@ class Zombie with Hittable {
   @override
   void onHit(Hittable other) {
     health -= other.hitDamage;
-    if (other.hitDamage > 0 && health > 0) hitTimer = hitReaction;
+    if (other.hitDamage == 0) return;
+    if (health > 0) {
+      hitTimer = hitReaction;
+    } else {
+      hitTimer = 0;
+      deathTimer = deathDuration;
+    }
   }
 
-  /// Counts the hit reaction down by [dt] seconds.
-  void tick(double dt) => hitTimer = math.max(0, hitTimer - dt);
+  /// Counts the hit reaction and the death timer down by [dt] seconds.
+  void tick(double dt) {
+    hitTimer = math.max(0, hitTimer - dt);
+    deathTimer = math.max(0, deathTimer - dt);
+  }
 
   @override
   void pushOut(double dx, double dz) {
