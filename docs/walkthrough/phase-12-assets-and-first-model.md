@@ -57,6 +57,6 @@ Keep the polygon count low (a few thousand triangles at most for something that 
 
 ## Not verified
 
-- I rendered the model in Blender (workbench preview) but did not see it in the running game, so its in-game look, lighting and scale are unchecked. The web build compiles and the hook converts the file, so it is a valid glTF. Whether it faces the way it walks, and whether 1.2 is the right scale, needs a look. If it walks backwards, change the heading by half a turn in `syncZombieNode`.
+- I rendered the model in Blender (workbench preview) but did not see it in the running game, so its in-game look, lighting and scale are unchecked. The web build compiles and the hook converts the file, so it is a valid glTF. Whether it faces the way it walks, and whether 1.2 is the right scale, needs a look. The first run showed it walking backwards: a Blender model facing -Y arrives in the scene facing -Z, so `_modelNode` turns the model half a turn inside its wrapper node. A model exported differently needs a different turn there.
 - The cloned model is not covered by tests: `scene_factory.dart` needs a GPU and is excluded from coverage. `heading` and the rotation in `syncZombieNode` are tested.
 - Only the web build was compiled here. The other platforms' converted assets come from the same hook, but were not built.

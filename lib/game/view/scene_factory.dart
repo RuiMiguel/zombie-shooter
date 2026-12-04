@@ -4,6 +4,7 @@
 // This is the only file that builds a real `SceneView`, which needs a GPU and
 // cannot run under `flutter test`.
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_scene/scene.dart';
@@ -148,6 +149,9 @@ class _GameSceneState extends State<_GameScene> {
     final centerY = type.height / 2 + type.radius;
     model
       ..position = Vector3(0, -centerY, 0)
+      // The model's front ends up facing -Z in the scene, opposite to the
+      // heading convention (0 looks along +Z), so turn it half a turn.
+      ..rotation = Quaternion.axisAngle(Vector3(0, 1, 0), math.pi)
       ..scale = Vector3.all(_zombieModelScale);
     return Node()..add(model);
   }
