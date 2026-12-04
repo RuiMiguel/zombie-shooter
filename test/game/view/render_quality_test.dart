@@ -13,6 +13,7 @@ void main() {
         final quality = RenderQuality.forPlatform(platform);
         expect(quality.maxPixelRatio, 1.5);
         expect(quality.maxFrameRate, isNull);
+        expect(quality.animateNodes, isFalse);
       }
     });
 
@@ -25,6 +26,7 @@ void main() {
         final quality = RenderQuality.forPlatform(platform);
         expect(quality.maxPixelRatio, 2);
         expect(quality.maxFrameRate, isNull);
+        expect(quality.animateNodes, isTrue);
       }
     });
   });

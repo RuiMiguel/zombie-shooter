@@ -5,16 +5,21 @@ import 'package:flutter/foundation.dart';
 /// How much the renderer is asked to do. A phone has many more pixels per
 /// inch than a monitor and far less GPU, so it draws fewer of them.
 class RenderQuality {
-  const new({this.maxPixelRatio = 2, this.maxFrameRate});
+  const new({
+    this.maxPixelRatio = 2,
+    this.maxFrameRate,
+    this.animateNodes = true,
+  });
 
   /// The settings for [platform]: phones get a lower pixel ratio. Nothing is
   /// capped in frame rate, so the HUD shows what the device really manages;
-  /// pass `maxFrameRate: 30` below to bring the cap back.
+  /// pass `maxFrameRate: 30` below to bring the cap back. Phones also play no
+  /// model animations for now, to measure what they cost; remove
+  /// `animateNodes: false` to bring them back.
   factory forPlatform(TargetPlatform platform) {
     return switch (platform) {
-      TargetPlatform.android ||
-      TargetPlatform.iOS ||
-      TargetPlatform.fuchsia => const RenderQuality(maxPixelRatio: 1.5),
+      TargetPlatform.android || TargetPlatform.iOS || TargetPlatform.fuchsia =>
+        const RenderQuality(maxPixelRatio: 1.5, animateNodes: false),
       _ => const RenderQuality(),
     };
   }
@@ -27,6 +32,12 @@ class RenderQuality {
   /// Frames per second to stop at, or null to draw on every display refresh.
   /// A divisor of the refresh rate (30 on 60 Hz) keeps the pace even.
   final double? maxFrameRate;
+
+  /// Whether the models' own animations (the walk cycles stored in the .glb
+  /// files) play. Each animated node is updated every frame, so with many
+  /// zombies on screen switching them off shows how much that costs. Models
+  /// then stay in their rest pose.
+  final bool animateNodes;
 
   /// The pixel ratio to render at on a screen whose own ratio is
   /// [devicePixelRatio].

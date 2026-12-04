@@ -54,6 +54,11 @@ class _GameSceneState extends State<_GameScene> {
 
   final math.Random _random = math.Random();
 
+  /// Phones may skip the models' walk animations (see [RenderQuality]).
+  final RenderQuality _quality = RenderQuality.forPlatform(
+    defaultTargetPlatform,
+  );
+
   Scene? _scene;
   Node? _playerNode;
 
@@ -173,8 +178,10 @@ class _GameSceneState extends State<_GameScene> {
       centerY: type.height / 2 + type.radius,
       scale: _zombieModelScales[type]!,
     );
-    for (final clip in _walkClips(model, startAt: _random.nextDouble())) {
-      clip.play();
+    if (_quality.animateNodes) {
+      for (final clip in _walkClips(model, startAt: _random.nextDouble())) {
+        clip.play();
+      }
     }
     return node;
   }
@@ -257,6 +264,7 @@ class _GameSceneState extends State<_GameScene> {
 
   /// Plays the soldier's walk only while the player is actually moving.
   void _animatePlayer(Player player) {
+    if (!_quality.animateNodes) return;
     final moved = player.x != _lastPlayerX || player.z != _lastPlayerZ;
     _lastPlayerX = player.x;
     _lastPlayerZ = player.z;
@@ -279,7 +287,7 @@ class _GameSceneState extends State<_GameScene> {
     if (scene == null) return const SizedBox.expand();
 
     // Phones draw fewer pixels and frames than a desktop (see RenderQuality).
-    final quality = RenderQuality.forPlatform(defaultTargetPlatform);
+    final quality = _quality;
     return SceneView(
       scene,
       camera: widget.bindings.camera,

@@ -45,6 +45,8 @@ Side effects of a higher camera: things are smaller on screen, and the exponenti
 
 `scene_factory.dart` passes both to `SceneView`. If a phone handles 60 fps comfortably, raise `maxFrameRate` in `RenderQuality.forPlatform`.
 
+- **Model animations.** `RenderQuality.animateNodes` decides whether the walk cycles stored in the .glb files play. Every animated node is updated each frame, so it is an experiment switch: with it off on phones (as it is now), the zombies stay in their rest pose, and the HUD shows whether many zombies still cost frames. `_zombieNode` skips `clip.play()` and `_animatePlayer` returns early when it is false.
+
 ## 3. Measuring: the frame rate in the HUD
 
 `FpsCounter` (`lib/game/view/fps_counter.dart`) counts frames and, twice a second, works out frames per second from the frames and the time they took. `GameView` owns one and feeds it from the scene's tick (including while paused, since the scene keeps drawing).
