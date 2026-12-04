@@ -11,7 +11,7 @@ void main() {
 
     test('is a solid wall-layer box', () {
       expect(wall.layer, HitLayer.wall);
-      expect(wall.blocksMovement, isTrue);
+      expect(wall.solidity, greaterThan(Player().solidity));
       expect(wall.hitRadius, 0);
     });
 
@@ -30,6 +30,14 @@ void main() {
     test('does not hit once', () {
       expect(wall.hitsOnce, isFalse);
     });
+
+    test('is more solid than anything that walks, and never walks', () {
+      for (final type in ZombieType.values) {
+        expect(wall.solidity, greaterThan(type.solidity));
+      }
+      expect(wall.stepX, 0);
+      expect(wall.stepZ, 0);
+    });
   });
 
   group('Projectile as Hittable', () {
@@ -43,6 +51,17 @@ void main() {
       shot.onHit(const Wall(x: 0, z: 0, halfWidth: 1, halfDepth: 1));
       expect(shot.isSpent, isTrue);
       expect(shot.isActive, isFalse);
+    });
+  });
+
+  group('solidity', () {
+    test('ranks fast < bullet-proof ties < brute < wall, player = basic', () {
+      final shot = Projectile(x: 0, z: 0, velocityX: 0, velocityZ: 0);
+      expect(shot.solidity, lessThan(ZombieType.fast.solidity));
+      expect(ZombieType.fast.solidity, lessThan(Player().solidity));
+      expect(Player().solidity, ZombieType.basic.solidity);
+      expect(ZombieType.brute.solidity, greaterThan(Player().solidity));
+      expect(Zombie(x: 0, z: 0, type: ZombieType.brute).solidity, 3);
     });
   });
 

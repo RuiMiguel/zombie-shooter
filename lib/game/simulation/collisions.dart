@@ -77,7 +77,34 @@ class Collisions {
     (HitLayer.zombie, HitLayer.wall),
     (HitLayer.projectile, HitLayer.zombie),
     (HitLayer.zombie, HitLayer.player),
+    // Again, because pushing a zombie out of the player may have moved it into
+    // a wall.
+    (HitLayer.zombie, HitLayer.wall),
+    // And the player, who a solid zombie may have pushed into a wall.
+    (HitLayer.player, HitLayer.wall),
   ];
+
+  /// How many times [separate] sweeps the list. One pass can leave a crowd
+  /// slightly overlapping, because fixing one pair pushes into another.
+  static const separationPasses = 12;
+
+  /// Pushes overlapping [things] apart, half each, so none of them overlap.
+  ///
+  /// This is not a hit: nothing is told with `onHit`. It is only for things
+  /// that must collide without damaging each other, like zombies in a crowd.
+  void separate(List<Hittable> things) {
+    for (var pass = 0; pass < separationPasses; pass++) {
+      for (var i = 0; i < things.length; i++) {
+        for (var j = i + 1; j < things.length; j++) {
+          final overlap = overlapOf(things[i], things[j]);
+          if (overlap == null || overlap.depth == 0) continue;
+          final push = overlap.depth / 2;
+          things[i].pushOut(overlap.nx * push, overlap.nz * push);
+          things[j].pushOut(-overlap.nx * push, -overlap.nz * push);
+        }
+      }
+    }
+  }
 
   void resolve(Iterable<Hittable> hittables) {
     final byLayer = <HitLayer, List<Hittable>>{};
@@ -91,18 +118,40 @@ class Collisions {
         for (final second in _touched(first, seconds)) {
           first.onHit(second);
           second.onHit(first);
-          if (second.blocksMovement) {
-            // Recompute: an earlier push may have changed the overlap.
-            final overlap = overlapOf(first, second);
-            if (overlap != null) {
-              first.pushOut(
-                overlap.nx * overlap.depth,
-                overlap.nz * overlap.depth,
-              );
-            }
-          }
+          // Recompute: an earlier push may have changed the overlap.
+          final overlap = overlapOf(first, second);
+          if (overlap == null) continue;
+          _separate(first, second, overlap);
         }
       }
+    }
+  }
+
+  /// Moves [first] and [second] apart by [overlap]. The less solid one leaves.
+  /// Equally solid things share it by how much each walked into the other, so
+  /// the one that walked into the other is the one pushed back.
+  void _separate(Hittable first, Hittable second, Overlap overlap) {
+    final nx = overlap.nx;
+    final nz = overlap.nz;
+    final depth = overlap.depth;
+    var firstShare = 0.5;
+    if (first.solidity < second.solidity) {
+      firstShare = 1;
+    } else if (second.solidity < first.solidity) {
+      firstShare = 0;
+    } else {
+      // The normal points from second toward first.
+      final firstApproach = math.max(0, -(first.stepX * nx + first.stepZ * nz));
+      final secondApproach = math.max(0, second.stepX * nx + second.stepZ * nz);
+      final total = firstApproach + secondApproach;
+      if (total > 0) firstShare = firstApproach / total;
+    }
+    if (firstShare > 0) {
+      first.pushOut(nx * depth * firstShare, nz * depth * firstShare);
+    }
+    final secondShare = 1 - firstShare;
+    if (secondShare > 0) {
+      second.pushOut(-nx * depth * secondShare, -nz * depth * secondShare);
     }
   }
 

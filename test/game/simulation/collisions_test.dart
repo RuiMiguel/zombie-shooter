@@ -138,8 +138,125 @@ void main() {
       expect(b.health, ZombieType.basic.health);
     });
 
+    test('a fast zombie is pushed out of the player, who stays put', () {
+      final player = Player();
+      final zombie = Zombie(x: 0.6, z: 0, type: ZombieType.fast);
+      collisions.resolve([player, zombie]);
+      expect(player.health, Player.maxHealth - ZombieType.fast.contactDamage);
+      expect(player.x, 0);
+      expect(zombie.x, closeTo(Player.radius + ZombieType.fast.radius, 1e-9));
+    });
+
+    test('a basic zombie walking into the player stops; the player stays', () {
+      final player = Player();
+      // One step of 0.3 from 1.2 leaves it 0.1 inside the player.
+      final zombie = Zombie(x: 1.2, z: 0)..chase(0, 0, 0.1);
+      collisions.resolve([player, zombie]);
+      expect(player.x, 0);
+      expect(zombie.x, closeTo(Player.radius + ZombieType.basic.radius, 1e-9));
+    });
+
+    test('a player walking into a basic zombie is stopped by it', () {
+      final player = Player(x: 0.2)
+        ..stepX = -0.3
+        ..stepZ = 0;
+      final zombie = Zombie(x: -0.7, z: 0);
+      collisions.resolve([player, zombie]);
+      expect(zombie.x, -0.7);
+      expect(player.x, closeTo(0.3, 1e-9));
+    });
+
+    test('two that walk into each other share the correction', () {
+      // The zombie walks in at 0.3 and the player at 0.1: they overlap by 0.5
+      // and the faster walker is pushed back three times as far.
+      final player = Player()
+        ..stepX = 0.1
+        ..stepZ = 0;
+      final zombie = Zombie(x: 0.8, z: 0)..chase(0, 0, 0.1);
+      collisions.resolve([player, zombie]);
+      expect(player.x, closeTo(-0.125, 1e-9));
+      expect(zombie.x, closeTo(0.875, 1e-9));
+    });
+
+    test('equally solid and still: they split the overlap evenly', () {
+      final player = Player();
+      final zombie = Zombie(x: 0.8, z: 0);
+      collisions.resolve([player, zombie]);
+      expect(player.x, closeTo(-0.1, 1e-9));
+      expect(zombie.x, closeTo(0.9, 1e-9));
+    });
+
+    test('a brute holds its ground and pushes the player out', () {
+      final player = Player();
+      final brute = Zombie(x: 0.8, z: 0, type: ZombieType.brute);
+      collisions.resolve([player, brute]);
+      expect(player.health, Player.maxHealth - ZombieType.brute.contactDamage);
+      expect(brute.x, 0.8);
+      expect(
+        player.x,
+        closeTo(0.8 - Player.radius - ZombieType.brute.radius, 1e-9),
+      );
+    });
+
+    test('a zombie pushed out of the player does not end up in a wall', () {
+      // The zombie sits between the player and a wall right behind it.
+      final player = Player();
+      final zombie = Zombie(x: 0.8, z: 0, type: ZombieType.fast);
+      const behind = Wall(x: 1.5, z: 0, halfWidth: 0.2, halfDepth: 2);
+      collisions.resolve([player, zombie, behind]);
+      expect(zombie.x + ZombieType.fast.radius, lessThanOrEqualTo(1.3 + 1e-9));
+    });
+
+    test('a player pushed by a zombie does not end up in a wall', () {
+      final player = Player(x: -0.2);
+      final brute = Zombie(x: 0.6, z: 0, type: ZombieType.brute);
+      const behind = Wall(x: -1.2, z: 0, halfWidth: 0.2, halfDepth: 2);
+      collisions.resolve([player, brute, behind]);
+      expect(player.x - Player.radius, greaterThanOrEqualTo(-1 - 1e-9));
+    });
+
     test('an empty world is fine', () {
       collisions.resolve(const []);
+    });
+  });
+
+  group('Collisions.separate', () {
+    const collisions = Collisions();
+
+    double gap(Zombie a, Zombie b) {
+      final dx = a.x - b.x;
+      final dz = a.z - b.z;
+      return math.sqrt(dx * dx + dz * dz);
+    }
+
+    test('overlapping zombies are pushed apart, half each, unharmed', () {
+      final a = Zombie(x: 0, z: 0);
+      final b = Zombie(x: 0.6, z: 0);
+      collisions.separate([a, b]);
+      expect(a.x, closeTo(-0.2, 1e-9));
+      expect(b.x, closeTo(0.8, 1e-9));
+      expect(a.health, ZombieType.basic.health);
+      expect(b.health, ZombieType.basic.health);
+    });
+
+    test('zombies already apart stay put', () {
+      final a = Zombie(x: 0, z: 0);
+      final b = Zombie(x: 1, z: 0);
+      collisions.separate([a, b]);
+      expect(a.x, 0);
+      expect(b.x, 1);
+    });
+
+    test('a crowd ends up with no overlaps', () {
+      final crowd = [
+        for (var i = 0; i < 6; i++) Zombie(x: i * 0.1, z: i * 0.05),
+      ];
+      collisions.separate(crowd);
+      for (var i = 0; i < crowd.length; i++) {
+        for (var j = i + 1; j < crowd.length; j++) {
+          expect(gap(crowd[i], crowd[j]), greaterThan(0.9));
+        }
+      }
     });
   });
 }

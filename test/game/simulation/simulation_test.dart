@@ -76,6 +76,38 @@ void main() {
     });
   });
 
+  group('Simulation player heading', () {
+    test('faces the direction it walks', () {
+      final simulation = Simulation()..step(0.1, const InputSnapshot(moveX: 1));
+      expect(simulation.player.heading, closeTo(math.pi / 2, 1e-9));
+      simulation.step(0.1, const InputSnapshot(moveZ: -1));
+      expect(simulation.player.heading.abs(), closeTo(math.pi, 1e-9));
+    });
+
+    test('keeps its heading when it stands still', () {
+      final simulation = Simulation()
+        ..step(0.1, const InputSnapshot(moveX: 1))
+        ..step(0.1, InputSnapshot.idle);
+      expect(simulation.player.heading, closeTo(math.pi / 2, 1e-9));
+    });
+
+    test('faces the target while firing, even between shots', () {
+      final simulation = Simulation()
+        // Walking one way while shooting the other: the aim wins.
+        ..step(
+          0.01,
+          const InputSnapshot(moveX: 1, firing: true, aim: (x: 0.0, z: 5.0)),
+        )
+        ..step(
+          0.01,
+          const InputSnapshot(moveX: 1, firing: true, aim: (x: -5.0, z: 0.0)),
+        );
+      // The second step is inside the fire cooldown: no shot, still turned.
+      expect(simulation.projectiles, hasLength(1));
+      expect(simulation.player.heading, closeTo(-math.pi / 2, 1e-9));
+    });
+  });
+
   group('Simulation shooting', () {
     const fireRight = InputSnapshot(firing: true, aim: (x: 10.0, z: 0.0));
 
@@ -292,6 +324,63 @@ void main() {
       expect((events.single as PlayerHit).remainingHealth, 90);
     });
 
+    test('a zombie touching the player is not harmed by it', () {
+      final zombie = Zombie(x: 0.5, z: 0);
+      world([zombie]).step(0.01, InputSnapshot.idle);
+      expect(zombie.health, ZombieType.basic.health);
+      expect(events.whereType<ZombieKilled>(), isEmpty);
+    });
+
+    test('zombies chasing the player do not end up on top of each other', () {
+      final first = Zombie(x: 5, z: 0);
+      final second = Zombie(x: 5, z: 0.1);
+      final simulation = world([first, second]);
+      for (var i = 0; i < 120; i++) {
+        simulation.step(1 / 60, InputSnapshot.idle);
+      }
+      final dx = first.x - second.x;
+      final dz = first.z - second.z;
+      expect(math.sqrt(dx * dx + dz * dz), greaterThanOrEqualTo(0.99));
+    });
+
+    test('a basic zombie reaches the player and cannot push them', () {
+      final zombie = Zombie(x: 3, z: 0);
+      final simulation = world([zombie]);
+      for (var i = 0; i < 180; i++) {
+        simulation.step(1 / 60, InputSnapshot.idle);
+      }
+      expect(simulation.player.x, closeTo(0, 1e-9));
+      expect(zombie.x, closeTo(Player.radius + zombie.type.radius, 1e-6));
+    });
+
+    test('a brute reaches the player and pushes them back', () {
+      final brute = Zombie(x: 3, z: 0, type: ZombieType.brute);
+      final simulation = world([brute]);
+      for (var i = 0; i < 180; i++) {
+        simulation.step(1 / 60, InputSnapshot.idle);
+      }
+      expect(simulation.player.x, lessThan(-1));
+      expect(
+        brute.x - simulation.player.x,
+        closeTo(Player.radius + brute.type.radius, 1e-6),
+      );
+    });
+
+    test('a brute blocks the player, who cannot walk through it', () {
+      final brute = Zombie(x: 2, z: 0, type: ZombieType.brute);
+      final simulation = world([brute]);
+      for (var i = 0; i < 60; i++) {
+        simulation.step(1 / 60, const InputSnapshot(moveX: 1));
+      }
+      // A full second of pushing right never gets the player past the brute,
+      // and they never overlap.
+      expect(simulation.player.x, lessThan(brute.x));
+      expect(
+        brute.x - simulation.player.x,
+        greaterThanOrEqualTo(Player.radius + brute.type.radius - 1e-9),
+      );
+    });
+
     test('hits again after the invulnerability window', () {
       final simulation = world([Zombie(x: 0.5, z: 0)])
         ..step(0.01, InputSnapshot.idle)
@@ -323,10 +412,11 @@ void main() {
         hasLength(Player.maxHealth ~/ ZombieType.basic.contactDamage),
       );
 
-      final before = simulation.zombies.single.x;
+      final zombieBefore = simulation.zombies.single.x;
+      final playerBefore = simulation.player.x;
       simulation.step(1, const InputSnapshot(moveX: 1));
-      expect(simulation.zombies.single.x, before);
-      expect(simulation.player.x, 0);
+      expect(simulation.zombies.single.x, zombieBefore);
+      expect(simulation.player.x, playerBefore);
     });
 
     test('works without an event listener', () {

@@ -19,6 +19,11 @@ class Player with Hittable {
   /// Seconds the player cannot be hurt again after a hit.
   static const invulnerability = 0.5;
 
+  /// The way the player faces, in radians around the vertical axis (0 looks
+  /// along +Z, a positive angle turns toward +X). It turns toward where the
+  /// player walks and, while shooting, toward the target.
+  double heading = 0;
+
   /// Remaining health; the player dies at 0.
   int health = maxHealth;
 
@@ -32,6 +37,11 @@ class Player with Hittable {
 
   @override
   double get hitRadius => radius;
+
+  /// As solid as a basic zombie: neither pushes the other. Only the brute is
+  /// more solid, and the fast zombie less.
+  @override
+  int get solidity => 2;
 
   /// Anything that hurts the player does so once per invulnerability window,
   /// however many things touch at once.
@@ -54,4 +64,10 @@ class Player with Hittable {
   double x;
   @override
   double z;
+
+  /// How far it moved on the last step (see `Hittable.stepX`).
+  @override
+  double stepX = 0;
+  @override
+  double stepZ = 0;
 }

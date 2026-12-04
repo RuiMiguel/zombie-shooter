@@ -15,28 +15,31 @@ enum ZombieType {
     points: 10,
     contactDamage: 10,
     spawnWeight: 6,
+    solidity: 2,
   ),
 
-  /// Twice as fast and a little smaller, but just as fragile.
+  /// Twice as fast and much smaller, but just as fragile.
   fast(
     health: 1,
     speed: 6,
-    radius: 0.4,
-    height: 0.8,
+    radius: 0.3,
+    height: 0.6,
     points: 20,
     contactDamage: 10,
     spawnWeight: 3,
+    solidity: 0,
   ),
 
   /// Big, slow and hard to kill, and it hits hard.
   brute(
     health: 5,
     speed: 2,
-    radius: 0.8,
-    height: 1.6,
+    radius: 0.95,
+    height: 1.9,
     points: 50,
     contactDamage: 25,
     spawnWeight: 1,
+    solidity: 3,
   );
 
   new({
@@ -47,6 +50,7 @@ enum ZombieType {
     required this.points,
     required this.contactDamage,
     required this.spawnWeight,
+    required this.solidity,
   });
 
   /// Health at spawn; each bullet takes 1.
@@ -69,6 +73,11 @@ enum ZombieType {
 
   /// How often it spawns compared with the others.
   final int spawnWeight;
+
+  /// How hard it is to push (see `Hittable.solidity`). The player is 2: the
+  /// fast zombie (0) is shoved aside by the player, the basic one (2) stands
+  /// its ground as the player does, and only the brute (3) can push the player.
+  final int solidity;
 }
 
 /// An enemy that walks straight at the player. Mutable for the same reason as
@@ -99,6 +108,9 @@ class Zombie with Hittable {
   bool get isActive => health > 0;
 
   @override
+  int get solidity => type.solidity;
+
+  @override
   void onHit(Hittable other) => health -= other.hitDamage;
 
   @override
@@ -112,16 +124,26 @@ class Zombie with Hittable {
   @override
   double z;
 
+  /// How far it moved on its last [chase], for who-walked-into-whom ties.
+  @override
+  double stepX = 0;
+  @override
+  double stepZ = 0;
+
   /// Moves up to `speed * dt` toward ([targetX], [targetZ]) and stops there
   /// instead of overshooting or dividing by zero.
   void chase(double targetX, double targetZ, double dt) {
     final dx = targetX - x;
     final dz = targetZ - z;
     final distance = math.sqrt(dx * dx + dz * dz);
+    stepX = 0;
+    stepZ = 0;
     if (distance == 0) return;
     final step = math.min(type.speed * dt, distance);
     heading = math.atan2(dx, dz);
-    x += dx / distance * step;
-    z += dz / distance * step;
+    stepX = dx / distance * step;
+    stepZ = dz / distance * step;
+    x += stepX;
+    z += stepZ;
   }
 }

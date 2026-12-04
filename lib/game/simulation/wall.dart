@@ -27,5 +27,5 @@ class Wall with Hittable {
   double get hitRadius => 0;
 
   @override
-  bool get blocksMovement => true;
+  int get solidity => 4;
 }

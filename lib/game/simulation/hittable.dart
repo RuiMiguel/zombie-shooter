@@ -31,8 +31,16 @@ mixin Hittable {
   /// stops at the first target).
   bool get hitsOnce => false;
 
-  /// When true, movers cannot stand inside it (a wall).
-  bool get blocksMovement => false;
+  /// How hard it is to push. When two things overlap, the one with the lower
+  /// solidity is pushed out. With equal solidity the one that walked into the
+  /// other is pushed back, so neither pushes the other. A wall is the most
+  /// solid, so nothing moves it.
+  int get solidity;
+
+  /// How far it moved this frame, to tell who walked into whom when two
+  /// things are equally solid. Zero for things that do not walk.
+  double get stepX => 0;
+  double get stepZ => 0;
 
   /// Called when [other] touches this.
   void onHit(Hittable other) {}

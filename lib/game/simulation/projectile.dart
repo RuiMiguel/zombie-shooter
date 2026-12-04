@@ -45,6 +45,10 @@ class Projectile with Hittable {
   @override
   bool get isActive => !_spent;
 
+  /// Less solid than anything, so it never counts as pushing a target.
+  @override
+  int get solidity => -1;
+
   /// A bullet stops at the first thing it hits.
   @override
   bool get hitsOnce => true;

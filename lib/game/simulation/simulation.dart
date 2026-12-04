@@ -78,6 +78,8 @@ class Simulation {
     _advanceProjectiles(dt);
     _fire(dt, input);
     _moveZombies(dt);
+    // Before the walls rule, so a zombie pushed into a wall is pushed back out.
+    _collisions.separate(_zombies);
     _spawn(dt);
     _collide();
   }
@@ -135,7 +137,7 @@ class Simulation {
 
   void _fire(double dt, InputSnapshot input) {
     _cooldown = math.max(0, _cooldown - dt);
-    if (!input.firing || _cooldown > 0) return;
+    if (!input.firing) return;
 
     final from = (x: player.x, z: player.z);
     final target = input.autoAim
@@ -152,6 +154,10 @@ class Simulation {
     final distance = math.sqrt(dx * dx + dz * dz);
     // Aiming at the player's own position has no direction.
     if (distance == 0) return;
+
+    // The player faces the target even between shots.
+    player.heading = math.atan2(dx, dz);
+    if (_cooldown > 0) return;
 
     _projectiles.add(
       Projectile(
@@ -187,8 +193,13 @@ class Simulation {
       dx /= length;
       dz /= length;
     }
+    if (dx != 0 || dz != 0) player.heading = math.atan2(dx, dz);
+    final fromX = player.x;
+    final fromZ = player.z;
     player
       ..x = (player.x + dx * Player.speed * dt).clamp(-_limit, _limit)
-      ..z = (player.z + dz * Player.speed * dt).clamp(-_limit, _limit);
+      ..z = (player.z + dz * Player.speed * dt).clamp(-_limit, _limit)
+      ..stepX = player.x - fromX
+      ..stepZ = player.z - fromZ;
   }
 }
