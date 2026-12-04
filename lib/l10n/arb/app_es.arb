@@ -1,9 +1,5 @@
 {
     "@@locale": "es",
-    "appTitle": "Tirador de Zombis",
-    "@appTitle": {
-        "description": "Título del juego"
-    },
     "gpuUnavailableMessage": "El motor 3D no pudo iniciarse. Flutter GPU podría no estar disponible en este dispositivo.",
     "@gpuUnavailableMessage": {
         "description": "Se muestra cuando el motor 3D no puede iniciarse"
