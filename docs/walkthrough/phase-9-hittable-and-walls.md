@@ -1,6 +1,6 @@
 # Phase 9: the `Hittable` mixin and walls
 
-Goal: make "what happens when two things touch" a behaviour a thing *has*, so a new kind of thing (a wall) needs no new `Simulation` method.
+Goal: make "what happens when two things touch" a behavior a thing *has*, so a new kind of thing (a wall) needs no new `Simulation` method.
 
 ## 1. The idea
 

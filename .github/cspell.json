@@ -25,13 +25,11 @@
     "autoplay",
     "backgrounded",
     "backgrounding",
-    "Behaviour",
     "Botón",
     "BSDF",
     "buzzy",
     "caminar",
     "cmake",
-    "colour",
     "Contador",
     "Continuar",
     "cooldown",
@@ -60,7 +58,6 @@
     "lectores",
     "localizable",
     "Menú",
-    "meta-data",
     "mocktail",
     "mostrada",
     "mostrado",
@@ -117,5 +114,8 @@
     "xcassets",
     "xcworkspace",
     "Zona"
+  ],
+  "ignorePaths": [
+    "android/**"
   ]
 }

@@ -68,7 +68,7 @@ lib/
 ### Dependencies and platform
 
 - `flutter_scene: ^0.24.6` (caret on 0.x already excludes 0.25.0; read the changelog before widening). `vector_math` as a direct dependency.
-- Flutter GPU on every native platform (not web): macOS/iOS `Info.plist` `FLTEnableFlutterGPU` = `true`; Android `<application>` meta-data `io.flutter.embedding.android.EnableFlutterGPU` = `true`; Windows `windows/runner/main.cpp` `project.set_enable_flutter_gpu(true);`; Linux `linux/runner/my_application.cc` `fl_dart_project_set_enable_flutter_gpu(project, TRUE);`. Dev runs: `flutter run --enable-flutter-gpu`.
+- Flutter GPU on every native platform (not web): macOS/iOS `Info.plist` `FLTEnableFlutterGPU` = `true`; Android `<application>` metadata `io.flutter.embedding.android.EnableFlutterGPU` = `true`; Windows `windows/runner/main.cpp` `project.set_enable_flutter_gpu(true);`; Linux `linux/runner/my_application.cc` `fl_dart_project_set_enable_flutter_gpu(project, TRUE);`. Dev runs: `flutter run --enable-flutter-gpu`.
 - Add `linux/**` to `analyzer.exclude` in `analysis_options.yaml`.
 - Project SDK constraints already satisfy the package (`^3.10.0` / `>=3.47.0`); Windows and Linux release builds need Flutter 3.47.1+ (installed: 3.50.1). Confirm with `flutter pub get`.
 

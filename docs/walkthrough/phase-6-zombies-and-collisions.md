@@ -57,4 +57,4 @@ Nothing new in the engine. A zombie is a `Node` holding a `Mesh` (`CapsuleGeomet
 ## 5. Not verified
 
 - **No manual play this phase.** The web build compiled, but I could not serve it to the in-app browser here (starting a local server was blocked, and the preview tool looks for its config in another folder). The rendering of zombie capsules and the 60-second macOS play required by the plan's validation have **not** been done.
-- Zombie colour and size from 30 units up are untuned.
+- Zombie color and size from 30 units up are untuned.

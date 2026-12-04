@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:zombie_shooter/game/simulation/hittable.dart';
 
-/// The kinds of zombie. Each is data: the same [Zombie] behaviour with
+/// The kinds of zombie. Each is data: the same [Zombie] behavior with
 /// different numbers, so a new kind is one more entry here (and a color in the
 /// scene).
 enum ZombieType {

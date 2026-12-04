@@ -42,7 +42,7 @@ Rejected alternatives:
 - **Flutter GPU**: off by default and **must be enabled on every native platform**, not on web. Per the package page:
   - Dev run: `flutter run --enable-flutter-gpu`
   - iOS `ios/Runner/Info.plist` and macOS `macos/Runner/Info.plist`: `FLTEnableFlutterGPU` = `true`
-  - Android `AndroidManifest.xml`, inside `<application>`: meta-data `io.flutter.embedding.android.EnableFlutterGPU` = `true`
+  - Android `AndroidManifest.xml`, inside `<application>`: metadata `io.flutter.embedding.android.EnableFlutterGPU` = `true`
   - Windows `windows/runner/main.cpp`: `project.set_enable_flutter_gpu(true);` (needs Flutter 3.47.1+)
   - Linux `linux/runner/my_application.cc`: `fl_dart_project_set_enable_flutter_gpu(project, TRUE);` (needs 3.47.1+)
   - Note: the project currently has `android`, `ios` and `macos` folders only. Windows, Linux and web platform folders must be added (`flutter create --platforms=windows,linux,web .`) for the desktop and web targets.

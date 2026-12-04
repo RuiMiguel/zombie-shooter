@@ -64,7 +64,7 @@ input devices -> InputSnapshot -> Simulation.step(dt) -> events -> GameCubit -> 
 | 5. Zombies | `feat: zombies and collisions` | Spawning, circle collisions, events |
 | 6. Game loop | `feat: game loop and hud` | Cubit, menu, HUD, restart |
 | 7. Polish | `feat: pause, accessibility and docs` | Pause, accessibility, tap to walk |
-| 8. Hittable | `refactor: hittable mixin and walls` | Behaviour mixins for collisions, walls |
+| 8. Hittable | `refactor: hittable mixin and walls` | Behavior mixins for collisions, walls |
 | 9. Zombie types | `feat: zombie types` | Basic, fast and brute zombies from one `ZombieType` enum |
 | 10. Lights and materials | `feat: lights and materials` | Shadows, a player point light, fog, roughness and emissive |
 | 11. Assets and first model | `feat: asset pipeline and first model` | Build hook, `loadScene`, a .glb zombie, zombies face their heading |
@@ -84,7 +84,7 @@ flutter_scene renders through Flutter GPU on Impeller, which is opt-in. This pro
 | Platform | Flag |
 | --- | --- |
 | macOS, iOS | `FLTEnableFlutterGPU` = `true` in `Info.plist` |
-| Android | `io.flutter.embedding.android.EnableFlutterGPU` meta-data in `AndroidManifest.xml` |
+| Android | `io.flutter.embedding.android.EnableFlutterGPU` metadata in `AndroidManifest.xml` |
 | Windows | `project.set_enable_flutter_gpu(true)` in `runner/main.cpp` |
 | Web | none. There is no `lib/main.dart`, so pass a target: `flutter run -d chrome -t lib/main_development.dart` |
 

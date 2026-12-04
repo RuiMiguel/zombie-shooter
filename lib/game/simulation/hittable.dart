@@ -15,7 +15,7 @@ enum HitSound {
   playerHurt,
 }
 
-/// Behaviour for anything that can be hit: a circle on the ground plane that
+/// Behavior for anything that can be hit: a circle on the ground plane that
 /// reacts when something touches it.
 ///
 /// Each thing decides for itself what a hit means. A zombie loses health, a

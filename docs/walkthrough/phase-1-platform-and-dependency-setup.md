@@ -37,7 +37,7 @@ All five do the same thing, using each platform's own mechanism:
 |---|---|---|
 | macOS | `macos/Runner/Info.plist` | `FLTEnableFlutterGPU` = true |
 | iOS | `ios/Runner/Info.plist` | same key |
-| Android | `AndroidManifest.xml`, inside `<application>` | meta-data `io.flutter.embedding.android.EnableFlutterGPU` = true |
+| Android | `AndroidManifest.xml`, inside `<application>` | metadata `io.flutter.embedding.android.EnableFlutterGPU` = true |
 | Windows | `windows/runner/main.cpp` | `project.set_enable_flutter_gpu(true)` |
 | Linux | `linux/runner/my_application.cc` | `fl_dart_project_set_enable_flutter_gpu(project, TRUE)` |
 
