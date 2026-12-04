@@ -20,6 +20,8 @@ It writes mono 16-bit 22.05 kHz WAV files to `assets/audio/`:
 | `hit_wall.wav` | 0.30 s | A bullet on a wall: a metallic ping that drops as it rings |
 | `music.wav` | 16 s | A loop in A minor: a pad that swells on each chord (Am, Am, F, G, Am, E), a bass pulse, a heartbeat on beats 1 and 3, and a few cold bell notes. Notes that run past the end wrap to the start, so the loop has no click |
 
+**Update:** the script was later deleted from the repo, like the Blender scripts. The `.wav` files in `assets/audio/` are what the game uses, and any editor can replace them. The script is still in the git history (`git show bcde011:tools/audio/make_sounds.py`) if you want to regenerate them.
+
 The script also keeps each file under its loudness limit (no clipping). Making music with code is crude: if you want something nicer, drop in your own `music.wav` with the same name and nothing else has to change.
 
 The files are plain assets, so `pubspec.yaml` lists `assets/audio/`. (The 3D models are different: they go through the build hook. See phase 12.)
