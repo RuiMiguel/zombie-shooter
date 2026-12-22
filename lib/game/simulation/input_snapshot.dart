@@ -9,8 +9,8 @@ import 'package:zombie_shooter/game/simulation/aiming.dart';
 /// screen up. They may exceed length 1 (two keys held at once); the simulation
 /// limits the combined length to 1.
 ///
-/// [firing] asks for shots. They go toward [aim] (a mouse target on the
-/// ground), or at the nearest zombie when [autoAim] is true (touch).
+/// [firing] asks for shots. They go toward [aim] (a point on the ground, from
+/// the mouse or the aim stick), or the way the player faces when it is null.
 ///
 /// [walkTo] is a ground point to walk toward (a touch tap). Any stick or key
 /// movement overrides it.
@@ -19,7 +19,6 @@ class InputSnapshot {
     this.moveX = 0,
     this.moveZ = 0,
     this.firing = false,
-    this.autoAim = false,
     this.aim,
     this.walkTo,
   });
@@ -29,7 +28,6 @@ class InputSnapshot {
   final double moveX;
   final double moveZ;
   final bool firing;
-  final bool autoAim;
   final GroundPoint? aim;
   final GroundPoint? walkTo;
 }

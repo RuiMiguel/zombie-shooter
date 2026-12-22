@@ -3,7 +3,7 @@ import 'package:flutter/widgets.dart';
 
 /// Where the mouse is and whether its primary button is held.
 ///
-/// Touch never changes this: touch moves with the stick and auto-aims.
+/// Touch never changes this: touch aims with the joypad's shoot button.
 class PointerAim {
   /// Last known mouse position, in the game view's coordinates.
   Offset? position;

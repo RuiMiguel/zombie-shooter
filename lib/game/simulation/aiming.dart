@@ -22,31 +22,3 @@ GroundPoint? groundHit(Ray ray) {
     z: ray.origin.z + t * ray.direction.z,
   );
 }
-
-/// The closest of [targets] to [from] within [range], or null if none is.
-///
-/// Ties go to the target that comes first in [targets], so the result never
-/// depends on anything but the input order.
-GroundPoint? nearestTarget(
-  GroundPoint from,
-  Iterable<GroundPoint> targets, {
-  required double range,
-}) {
-  GroundPoint? best;
-  var bestDistanceSquared = range * range;
-  for (final target in targets) {
-    final dx = target.x - from.x;
-    final dz = target.z - from.z;
-    final distanceSquared = dx * dx + dz * dz;
-    // `<=` for the first match inside the range, then strictly `<` so a later
-    // equal-distance target never replaces an earlier one.
-    final isCloser = best == null
-        ? distanceSquared <= bestDistanceSquared
-        : distanceSquared < bestDistanceSquared;
-    if (isCloser) {
-      best = target;
-      bestDistanceSquared = distanceSquared;
-    }
-  }
-  return best;
-}

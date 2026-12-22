@@ -8,12 +8,13 @@ import 'package:zombie_shooter/game/cubit/cubit.dart';
 import 'package:zombie_shooter/game/simulation/frame_clock.dart';
 import 'package:zombie_shooter/game/simulation/hittable.dart';
 import 'package:zombie_shooter/game/simulation/player.dart';
-import 'package:zombie_shooter/game/simulation/projectile.dart';
 import 'package:zombie_shooter/game/simulation/simulation_event.dart';
-import 'package:zombie_shooter/game/simulation/zombie.dart';
 import 'package:zombie_shooter/game/view/arena.dart';
 import 'package:zombie_shooter/game/view/game_view.dart';
 import 'package:zombie_shooter/game/view/gpu_unavailable_view.dart';
+import 'package:zombie_shooter/game/view/health_bar.dart';
+import 'package:zombie_shooter/game/view/hud.dart';
+import 'package:zombie_shooter/game/view/joypad.dart';
 import 'package:zombie_shooter/game/view/pause_view.dart';
 
 import '../../helpers/helpers.dart';
@@ -29,6 +30,7 @@ void main() {
       return tester.pumpApp(
         GameView(
           audio: audio,
+          touchControls: false,
           sceneBuilder: (context, b) {
             bindings = b;
             return const Text('fake scene');
@@ -58,7 +60,10 @@ void main() {
     testWidgets('shows the HUD over the scene', (tester) async {
       await pumpGame(tester);
       expect(find.text('Score: 0'), findsOneWidget);
-      expect(find.text('Health: ${Player.maxHealth}'), findsOneWidget);
+      expect(
+        tester.widget<HealthBar>(find.byType(HealthBar)).health,
+        Player.maxHealth,
+      );
     });
 
     group('phone screens', () {
@@ -85,8 +90,8 @@ void main() {
       });
     });
 
-    group('frame rate readout', () {
-      testWidgets('is always in the HUD and follows the frame rate', (
+    group('frame rate overlay', () {
+      testWidgets('is shown apart from the HUD and follows the frame rate', (
         tester,
       ) async {
         await pumpGame(tester);
@@ -440,25 +445,181 @@ void main() {
       expect(bindings.simulation.projectiles, isEmpty);
     });
 
-    testWidgets('a touch auto-aims at the nearest zombie', (tester) async {
-      await pumpGame(tester);
-      bindings.simulation.addZombie(Zombie(x: 6, z: 0));
-      final touch = await tester.startGesture(const Offset(200, 300));
-      bindings.onTick(0.1);
-      final shot = bindings.simulation.projectiles.single;
-      expect(shot.velocityX, closeTo(Projectile.speed, 1e-6));
-      expect(shot.velocityZ.abs(), lessThan(1e-6));
-      await touch.up();
-    });
-
-    testWidgets('a touch auto-aims, and with no zombies fires nothing', (
+    testWidgets('a touch on the arena only moves, it does not shoot', (
       tester,
     ) async {
       await pumpGame(tester);
-      final touch = await tester.startGesture(const Offset(200, 300));
+      final finger = await tester.startGesture(
+        tester.getCenter(find.text('fake scene')),
+      );
+      await finger.moveBy(const Offset(60, 0));
+      await tester.pump();
       bindings.onTick(0.1);
+      expect(bindings.simulation.player.x, greaterThan(0));
       expect(bindings.simulation.projectiles, isEmpty);
-      await touch.up();
+      await finger.up();
+    });
+
+    group('joypad', () {
+      late GameCubit cubit;
+
+      Future<void> pumpPhone(
+        WidgetTester tester, {
+        Size size = const Size(400, 850),
+      }) async {
+        tester.view
+          ..physicalSize = size
+          ..devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        await tester.pumpApp(
+          GameView(
+            touchControls: true,
+            sceneBuilder: (context, b) {
+              bindings = b;
+              return const Text('fake scene');
+            },
+          ),
+        );
+        cubit = tester.element(find.byType(GameView)).read<GameCubit>()
+          ..start();
+        await tester.pump();
+      }
+
+      testWidgets('a tall screen puts the HUD above and the pad below', (
+        tester,
+      ) async {
+        await pumpPhone(tester);
+        final arena = tester.getRect(find.text('fake scene'));
+        final pad = tester.getRect(find.byType(Joypad));
+        expect(
+          tester.getRect(find.byType(Hud)).bottom,
+          lessThanOrEqualTo(arena.top),
+        );
+        expect(pad.bottom, 850);
+        expect(pad.height, Joypad.height);
+      });
+
+      testWidgets('a wide screen draws them over the arena', (tester) async {
+        await pumpPhone(tester, size: const Size(850, 400));
+        expect(bindings.camera.position.y, arenaCameraHeight);
+        expect(tester.getRect(find.byType(Joypad)).bottom, 400);
+      });
+
+      testWidgets('the stick moves the player without shooting', (
+        tester,
+      ) async {
+        await pumpPhone(tester);
+        final finger = await tester.startGesture(
+          tester.getCenter(find.byType(PadStick)),
+        );
+        await finger.moveBy(const Offset(60, 0));
+        await tester.pump();
+        bindings.onTick(0.1);
+        expect(bindings.simulation.player.x, greaterThan(0));
+        expect(bindings.simulation.projectiles, isEmpty);
+
+        await finger.up();
+        await tester.pump();
+        final x = bindings.simulation.player.x;
+        bindings.onTick(0.1);
+        expect(bindings.simulation.player.x, x);
+      });
+
+      testWidgets('the button shoots the way the player faces', (tester) async {
+        await pumpPhone(tester);
+        final finger = await tester.startGesture(
+          tester.getCenter(find.byType(ShootButton)),
+        );
+        bindings.onTick(0.1);
+        expect(bindings.simulation.projectiles, hasLength(1));
+        await finger.up();
+        bindings
+          ..onTick(0.1)
+          ..onTick(0.1)
+          ..onTick(0.1);
+        expect(bindings.simulation.projectiles, hasLength(1));
+      });
+
+      testWidgets('dragging the button aims the shots', (tester) async {
+        await pumpPhone(tester);
+        final finger = await tester.startGesture(
+          tester.getCenter(find.byType(ShootButton)),
+        );
+        await finger.moveBy(const Offset(-60, 0));
+        await tester.pump();
+        bindings.onTick(0.1);
+        final shot = bindings.simulation.projectiles.single;
+        expect(shot.velocityX, lessThan(0));
+        expect(shot.velocityZ, closeTo(0, 1e-6));
+        expect(bindings.simulation.player.x, 0);
+        await finger.up();
+      });
+
+      testWidgets('a quick press between two frames still shoots', (
+        tester,
+      ) async {
+        await pumpPhone(tester);
+        await tester.tap(find.byType(ShootButton));
+        bindings.onTick(0.1);
+        expect(bindings.simulation.projectiles, hasLength(1));
+      });
+
+      testWidgets('both can be held at once', (tester) async {
+        await pumpPhone(tester);
+        final move = await tester.startGesture(
+          tester.getCenter(find.byType(PadStick)),
+        );
+        await move.moveBy(const Offset(0, -60));
+        final shoot = await tester.startGesture(
+          tester.getCenter(find.byType(ShootButton)),
+        );
+        bindings.onTick(0.1);
+        expect(bindings.simulation.player.z, greaterThan(0));
+        expect(bindings.simulation.projectiles, hasLength(1));
+        await move.up();
+        await shoot.up();
+      });
+
+      testWidgets('pausing lets go of both', (tester) async {
+        await pumpPhone(tester);
+        final move = await tester.startGesture(
+          tester.getCenter(find.byType(PadStick)),
+        );
+        await move.moveBy(const Offset(60, 0));
+        await tester.startGesture(tester.getCenter(find.byType(ShootButton)));
+        bindings.onTick(0.1);
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pump();
+        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        await tester.pump();
+        await tester.pump();
+        expect(cubit.state.status, GameStatus.playing);
+
+        final x = bindings.simulation.player.x;
+        bindings
+          ..onTick(0.1)
+          ..onTick(0.3)
+          ..onTick(0.3);
+        expect(bindings.simulation.player.x, x);
+        expect(bindings.simulation.projectiles, isEmpty);
+      });
+
+      testWidgets('tapping the arena still walks there', (tester) async {
+        await pumpPhone(tester);
+        final arena = tester.getCenter(find.text('fake scene'));
+        await tester.tapAt(arena + const Offset(80, 0));
+        bindings.onTick(0.1);
+        expect(bindings.simulation.player.x, greaterThan(0));
+      });
+
+      testWidgets('a screen reader can press the shoot button', (tester) async {
+        final handle = tester.ensureSemantics();
+        await pumpPhone(tester);
+        tester.semantics.tap(find.semantics.byLabel('Shoot, drag to aim'));
+        bindings.onTick(0.1);
+        expect(bindings.simulation.projectiles, hasLength(1));
+        handle.dispose();
+      });
     });
   });
 }

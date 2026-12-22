@@ -3,6 +3,7 @@ import 'package:zombie_shooter/game/audio/game_audio.dart';
 import 'package:zombie_shooter/game/view/game_page.dart';
 import 'package:zombie_shooter/game/view/game_view.dart';
 import 'package:zombie_shooter/game/view/scene_factory.dart';
+import 'package:zombie_shooter/game/view/zombie_style.dart';
 import 'package:zombie_shooter/l10n/l10n.dart';
 
 class App extends StatelessWidget {
@@ -22,7 +23,7 @@ class App extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      theme: ThemeData(useMaterial3: true),
+      theme: buildZombieTheme(),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       home: GamePage(sceneBuilder: sceneBuilder, audio: audio),

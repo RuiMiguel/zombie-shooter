@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_scene/scene.dart' show PerspectiveCamera;
@@ -7,6 +8,7 @@ import 'package:zombie_shooter/game/audio/game_audio.dart';
 import 'package:zombie_shooter/game/cubit/cubit.dart';
 import 'package:zombie_shooter/game/input/keyboard_input.dart';
 import 'package:zombie_shooter/game/input/pointer_aim.dart';
+import 'package:zombie_shooter/game/input/trigger.dart';
 import 'package:zombie_shooter/game/input/virtual_stick.dart';
 import 'package:zombie_shooter/game/simulation/frame_clock.dart';
 import 'package:zombie_shooter/game/simulation/input_resolver.dart';
@@ -16,8 +18,10 @@ import 'package:zombie_shooter/game/simulation/simulation_event.dart';
 import 'package:zombie_shooter/game/simulation/spawner.dart';
 import 'package:zombie_shooter/game/view/arena.dart';
 import 'package:zombie_shooter/game/view/fps_counter.dart';
+import 'package:zombie_shooter/game/view/fps_overlay.dart';
 import 'package:zombie_shooter/game/view/gpu_unavailable_view.dart';
 import 'package:zombie_shooter/game/view/hud.dart';
+import 'package:zombie_shooter/game/view/joypad.dart';
 import 'package:zombie_shooter/game/view/pause_button.dart';
 import 'package:zombie_shooter/game/view/pause_view.dart';
 import 'package:zombie_shooter/l10n/l10n.dart';
@@ -67,10 +71,14 @@ class GameView extends StatefulWidget {
   const new({
     required this.sceneBuilder,
     this.audio = const SilentAudio(),
+    this.touchControls,
     super.key,
   });
 
   final SceneWidgetBuilder sceneBuilder;
+
+  /// Whether to draw the joypad. By default, on phones and tablets.
+  final bool? touchControls;
 
   /// The sounds. Music plays while this view is on screen.
   final GameAudio audio;
@@ -90,6 +98,14 @@ class _GameViewState extends State<GameView> {
   final _clock = FrameClock();
   final _keyboard = KeyboardMovement();
   final _stick = StickMovement();
+
+  /// The stick under a finger on the arena when the joypad is shown: it is
+  /// not drawn or read, only its tap (to walk there) is used.
+  final _tapStick = StickMovement();
+  final _trigger = Trigger();
+
+  /// Keeps the scene alive when turning the phone rearranges the screen.
+  final GlobalKey<State<StatefulWidget>> _arenaKey = GlobalKey();
   final _aim = PointerAim();
   final _resolver = InputResolver();
   final _fps = FpsCounter();
@@ -129,14 +145,25 @@ class _GameViewState extends State<GameView> {
     super.dispose();
   }
 
-  void _pause() {
-    // A mouse button released outside the window is never reported.
+  bool get _touchControls =>
+      widget.touchControls ??
+      (defaultTargetPlatform == TargetPlatform.android ||
+          defaultTargetPlatform == TargetPlatform.iOS);
+
+  /// Lets go of everything held: a release can be lost in an interruption.
+  void _releaseInput() {
     _aim.release();
+    _trigger.release();
+    _stick.end();
+  }
+
+  void _pause() {
+    _releaseInput();
     _cubit.pause();
   }
 
   void _togglePause() {
-    if (_cubit.state.status == GameStatus.playing) _aim.release();
+    if (_cubit.state.status == GameStatus.playing) _releaseInput();
     _cubit.togglePause();
   }
 
@@ -170,7 +197,8 @@ class _GameViewState extends State<GameView> {
       keyboardZ: _keyboard.z,
       stickX: _stick.x,
       stickZ: _stick.z,
-      stickActive: _stick.isActive,
+      shootButton: _trigger.consume(),
+      shootDirection: _trigger.direction,
       mouseFiring: _aim.isFiring,
       aim: aim,
       player: (x: _simulation.player.x, z: _simulation.player.z),
@@ -204,45 +232,10 @@ class _GameViewState extends State<GameView> {
             fit: StackFit.expand,
             children: [
               LayoutBuilder(
-                builder: (context, constraints) {
-                  // The scene fills this space; aiming needs its size to turn
-                  // a mouse position into a ray.
-                  _viewSize = constraints.biggest;
-                  // A narrow screen needs the camera higher to show enough.
-                  fitArenaCamera(_camera, _viewSize);
-                  return KeyboardInput(
-                    movement: _keyboard,
-                    focusNode: _focus,
-                    child: PointerAimInput(
-                      aim: _aim,
-                      child: VirtualStick(
-                        stick: _stick,
-                        onTap: _onTap,
-                        child: Stack(
-                          fit: StackFit.expand,
-                          children: [
-                            Semantics(
-                              label: context.l10n.gameAreaLabel,
-                              child: widget.sceneBuilder(
-                                context,
-                                SceneBindings(
-                                  simulation: _simulation,
-                                  camera: _camera,
-                                  shadows: _shadows,
-                                  onTick: _onTick,
-                                  onError: (context, error) =>
-                                      const GpuUnavailableView(),
-                                ),
-                              ),
-                            ),
-                            // Touches fall through the HUD to the input below.
-                            IgnorePointer(child: Hud(fps: _fps)),
-                          ],
-                        ),
-                      ),
-                    ),
-                  );
-                },
+                builder: (context, constraints) => _buildLayout(
+                  context,
+                  portrait: constraints.maxHeight > constraints.maxWidth,
+                ),
               ),
               // Outside the input widgets, so pressing its buttons is never
               // read as a shot, a stick or a tap-to-walk.
@@ -251,6 +244,93 @@ class _GameViewState extends State<GameView> {
           ),
         ),
       ),
+    );
+  }
+
+  /// A tall touch screen gets the HUD above the arena and the joypad below it.
+  /// Otherwise the arena fills the screen and they are drawn over it.
+  Widget _buildLayout(BuildContext context, {required bool portrait}) {
+    final arena = KeyedSubtree(key: _arenaKey, child: _buildArena(context));
+    if (_touchControls && portrait) {
+      return Column(
+        children: [
+          // Leaves room for the pause button on the right.
+          const Padding(
+            padding: EdgeInsets.fromLTRB(8, 8, 64, 8),
+            child: Hud(maxWidth: 420),
+          ),
+          Expanded(child: arena),
+          Joypad(stick: _stick, trigger: _trigger),
+        ],
+      );
+    }
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        arena,
+        // Touches fall through the HUD to the input below.
+        const Positioned(
+          left: 8,
+          top: 8,
+          right: 64,
+          child: IgnorePointer(child: Hud()),
+        ),
+        if (_touchControls)
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: Joypad(stick: _stick, trigger: _trigger),
+          ),
+      ],
+    );
+  }
+
+  /// The scene and the input that happens on it.
+  Widget _buildArena(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // Aiming needs the scene's size to turn a position into a ray.
+        _viewSize = constraints.biggest;
+        // A narrow screen needs the camera higher to show enough.
+        fitArenaCamera(_camera, _viewSize);
+        return KeyboardInput(
+          movement: _keyboard,
+          focusNode: _focus,
+          child: PointerAimInput(
+            aim: _aim,
+            child: VirtualStick(
+              stick: _touchControls ? _tapStick : _stick,
+              visible: !_touchControls,
+              onTap: _onTap,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  Semantics(
+                    label: context.l10n.gameAreaLabel,
+                    child: widget.sceneBuilder(
+                      context,
+                      SceneBindings(
+                        simulation: _simulation,
+                        camera: _camera,
+                        shadows: _shadows,
+                        onTick: _onTick,
+                        onError: (context, error) => const GpuUnavailableView(),
+                      ),
+                    ),
+                  ),
+                  // A debugging aid, halfway down the right edge: clear of
+                  // the HUD, the pause button and the joypad.
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: FpsOverlay(counter: _fps),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }

@@ -1,7 +1,6 @@
 import 'dart:collection';
 import 'dart:math' as math;
 
-import 'package:zombie_shooter/game/simulation/aiming.dart';
 import 'package:zombie_shooter/game/simulation/collisions.dart';
 import 'package:zombie_shooter/game/simulation/hittable.dart';
 import 'package:zombie_shooter/game/simulation/input_snapshot.dart';
@@ -44,9 +43,6 @@ class Simulation {
 
   /// Seconds between shots.
   static const fireCooldown = 0.25;
-
-  /// How far auto-aim looks for a target, in world units.
-  static const autoAimRange = 15.0;
 
   final Player player;
 
@@ -159,14 +155,13 @@ class Simulation {
     if (!input.firing) return;
 
     final from = (x: player.x, z: player.z);
-    final target = input.autoAim
-        ? nearestTarget(
-            from,
-            _zombies.map((zombie) => (x: zombie.x, z: zombie.z)),
-            range: autoAimRange,
-          )
-        : input.aim;
-    if (target == null) return;
+    // With nothing aimed at, shoot the way the player faces.
+    final target =
+        input.aim ??
+        (
+          x: from.x + math.sin(player.heading),
+          z: from.z + math.cos(player.heading),
+        );
 
     final dx = target.x - from.x;
     final dz = target.z - from.z;

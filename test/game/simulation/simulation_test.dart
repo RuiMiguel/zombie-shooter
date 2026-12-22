@@ -179,10 +179,13 @@ void main() {
       expect(shot.z, closeTo(-3, 1e-9));
     });
 
-    test('does not fire without an aim point', () {
+    test('with no aim point, shoots where the player faces', () {
       final simulation = Simulation()
+        ..player.heading = math.pi / 2
         ..step(0.1, const InputSnapshot(firing: true));
-      expect(simulation.projectiles, isEmpty);
+      final shot = simulation.projectiles.single;
+      expect(shot.velocityX, closeTo(Projectile.speed, 1e-9));
+      expect(shot.velocityZ, closeTo(0, 1e-9));
     });
 
     test('does not fire when aiming at the player itself', () {
@@ -234,40 +237,6 @@ void main() {
         simulation.step(0.1, InputSnapshot.idle);
       }
       expect(simulation.projectiles, isEmpty);
-    });
-
-    test('auto-aim fires at the nearest target in range', () {
-      final simulation = Simulation(
-        zombies: [Zombie(x: 0, z: 8), Zombie(x: 5, z: 0)],
-      )..step(0.1, const InputSnapshot(firing: true, autoAim: true));
-      final shot = simulation.projectiles.single;
-      expect(shot.velocityX, closeTo(Projectile.speed, 1e-9));
-      expect(shot.velocityZ, closeTo(0, 1e-9));
-    });
-
-    test('auto-aim fires nothing when no target is in range', () {
-      final simulation = Simulation(zombies: [Zombie(x: 50, z: 0)])
-        ..step(0.1, const InputSnapshot(firing: true, autoAim: true));
-      expect(simulation.projectiles, isEmpty);
-    });
-
-    test('auto-aim fires nothing when there are no targets', () {
-      final simulation = Simulation()
-        ..step(0.1, const InputSnapshot(firing: true, autoAim: true));
-      expect(simulation.projectiles, isEmpty);
-    });
-
-    test('auto-aim ignores the aim point', () {
-      final simulation = Simulation(zombies: [Zombie(x: 0, z: 5)])
-        ..step(
-          0.1,
-          const InputSnapshot(
-            firing: true,
-            autoAim: true,
-            aim: (x: 10.0, z: 0.0),
-          ),
-        );
-      expect(simulation.projectiles.single.velocityZ, closeTo(20, 1e-9));
     });
   });
 
@@ -554,7 +523,7 @@ void main() {
         onEvent: events.add,
       );
       for (var i = 0; i < 40 && !events.any((e) => e is ZombieKilled); i++) {
-        simulation.step(0.05, const InputSnapshot(firing: true, autoAim: true));
+        simulation.step(0.05, const InputSnapshot(firing: true));
       }
       final kill = events.whereType<ZombieKilled>().single;
       expect(kill.points, ZombieType.brute.points);

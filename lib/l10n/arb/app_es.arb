@@ -79,5 +79,13 @@
     "shadowsSettingHint": "Puede bajar los fotogramas por segundo",
     "@shadowsSettingHint": {
         "description": "Explica el coste del interruptor de sombras"
+    },
+    "shootButton": "Disparar, arrastra para apuntar",
+    "@shootButton": {
+        "description": "Botón en pantalla para disparar"
+    },
+    "moveStickLabel": "Palanca de movimiento",
+    "@moveStickLabel": {
+        "description": "Describe la palanca en pantalla para lectores de pantalla"
     }
 }

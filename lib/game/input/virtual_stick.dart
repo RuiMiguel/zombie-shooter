@@ -58,8 +58,12 @@ class VirtualStick extends StatefulWidget {
     required this.stick,
     required this.onTap,
     required this.child,
+    this.visible = true,
     super.key,
   });
+
+  /// Whether the stick is drawn. Without it only [onTap] is of use.
+  final bool visible;
 
   final StickMovement stick;
 
@@ -128,7 +132,7 @@ class _VirtualStickState extends State<VirtualStick> {
         fit: StackFit.expand,
         children: [
           widget.child,
-          if (stick.isActive) ...[
+          if (widget.visible && stick.isActive) ...[
             _circle(stick.origin, StickMovement.maxRadius, color, 0.25),
             _circle(stick.knob, StickMovement.maxRadius / 2, color, 0.6),
           ],

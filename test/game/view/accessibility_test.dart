@@ -4,9 +4,13 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:zombie_shooter/game/cubit/cubit.dart';
+import 'package:zombie_shooter/game/input/trigger.dart';
+import 'package:zombie_shooter/game/input/virtual_stick.dart';
 import 'package:zombie_shooter/game/view/fps_counter.dart';
+import 'package:zombie_shooter/game/view/fps_overlay.dart';
 import 'package:zombie_shooter/game/view/game_over_view.dart';
 import 'package:zombie_shooter/game/view/hud.dart';
+import 'package:zombie_shooter/game/view/joypad.dart';
 import 'package:zombie_shooter/game/view/menu_view.dart';
 import 'package:zombie_shooter/game/view/pause_button.dart';
 import 'package:zombie_shooter/game/view/pause_view.dart';
@@ -30,6 +34,8 @@ void main() {
     'GameOverView': const GameOverView(),
     'PauseView': const PauseView(),
     'PauseButton': const PauseButton(),
+    'Joypad': Joypad(stick: StickMovement(), trigger: Trigger()),
+    'Hud': const Hud(),
   };
 
   group('accessibility', () {
@@ -63,9 +69,8 @@ void main() {
 
     testWidgets('a screen reader does not read the frame rate', (tester) async {
       final handle = tester.ensureSemantics();
-      await tester.pumpApp(Hud(fps: FpsCounter()), gameCubit: cubit);
-      final label = tester.getSemantics(find.text('Score: 30')).label;
-      expect(label, isNot(contains('fps')));
+      await tester.pumpApp(FpsOverlay(counter: FpsCounter()), gameCubit: cubit);
+      expect(find.bySemanticsLabel(RegExp('fps')), findsNothing);
       handle.dispose();
     });
 

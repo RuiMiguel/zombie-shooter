@@ -72,11 +72,12 @@ input devices -> InputSnapshot -> Simulation.step(dt) -> events -> GameCubit -> 
 | 13. Sound | `feat: sound` | Shot, hit and music sounds, hit sounds declared by `Hittable`, through `GameAudio` |
 | 14. Phones | `feat: run well on phones` | A camera that fits narrow screens, a lower pixel ratio on phones (frame cap available, off), the frame rate in the HUD |
 | 15. Models and animation | `feat: a new zombie model with a humanoid rig and its own animations` | Skinned models on one skeleton with walk, hit and die, chosen by components |
+| 16. Zombie HUD and joypad | `feat: a zombie HUD, a phone joypad and manual aiming` | A health bar, a joypad in the phone's empty bands and a shoot button you drag to aim |
 
 ### Controls
 
 - **Keyboard and mouse:** WASD or arrows to move, hold the mouse button to shoot at the pointer, Esc or P to pause.
-- **Touch:** drag to move (a floating stick) and the game auto-fires at the nearest zombie while a finger is down. Tap the ground to walk there.
+- **Touch (phones and tablets):** a movement stick and a shoot button below the arena. Press the button to shoot the way you face, or drag it to aim. Tap the ground to walk there.
 
 ### GPU setup per platform
 

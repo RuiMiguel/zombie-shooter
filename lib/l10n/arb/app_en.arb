@@ -83,5 +83,13 @@
     "shadowsSettingHint": "May lower the frame rate",
     "@shadowsSettingHint": {
         "description": "Explains the cost of the shadows switch"
+    },
+    "shootButton": "Shoot, drag to aim",
+    "@shootButton": {
+        "description": "On-screen button that fires"
+    },
+    "moveStickLabel": "Movement stick",
+    "@moveStickLabel": {
+        "description": "Describes the on-screen joystick for screen readers"
     }
 }

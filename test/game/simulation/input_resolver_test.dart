@@ -15,8 +15,9 @@ void main() {
       double keyboardZ = 0,
       double stickX = 0,
       double stickZ = 0,
-      bool stickActive = false,
       bool mouseFiring = false,
+      bool shootButton = false,
+      ({double x, double z})? shootDirection,
       ({double x, double z})? aim,
       ({double x, double z}) player = (x: 0.0, z: 0.0),
     }) {
@@ -25,8 +26,9 @@ void main() {
         keyboardZ: keyboardZ,
         stickX: stickX,
         stickZ: stickZ,
-        stickActive: stickActive,
         mouseFiring: mouseFiring,
+        shootButton: shootButton,
+        shootDirection: shootDirection,
         aim: aim,
         player: player,
       );
@@ -37,7 +39,7 @@ void main() {
       expect(snapshot.moveX, 0);
       expect(snapshot.moveZ, 0);
       expect(snapshot.firing, isFalse);
-      expect(snapshot.autoAim, isFalse);
+      expect(snapshot.aim, isNull);
       expect(snapshot.walkTo, isNull);
     });
 
@@ -47,23 +49,36 @@ void main() {
       expect(snapshot.moveZ, -1);
     });
 
-    test('a held mouse button fires at the aim point, not auto-aim', () {
+    test('a held mouse button fires at the aim point', () {
       final snapshot = resolve(mouseFiring: true, aim: (x: 3.0, z: 4.0));
       expect(snapshot.firing, isTrue);
-      expect(snapshot.autoAim, isFalse);
       expect(snapshot.aim, (x: 3.0, z: 4.0));
     });
 
-    test('a touch fires with auto-aim', () {
-      final snapshot = resolve(stickActive: true);
+    test('the dragged shoot button aims that way from the player', () {
+      final snapshot = resolve(
+        shootButton: true,
+        shootDirection: (x: 0.0, z: -1.0),
+        player: (x: 2.0, z: 5.0),
+      );
       expect(snapshot.firing, isTrue);
-      expect(snapshot.autoAim, isTrue);
+      expect(snapshot.aim, (x: 2.0, z: 4.0));
+    });
+
+    test('the shoot button without a drag fires with no aim', () {
+      final snapshot = resolve(shootButton: true);
+      expect(snapshot.firing, isTrue);
+      expect(snapshot.aim, isNull);
     });
 
     test('the mouse wins when both are down', () {
-      final snapshot = resolve(mouseFiring: true, stickActive: true);
-      expect(snapshot.firing, isTrue);
-      expect(snapshot.autoAim, isFalse);
+      final snapshot = resolve(
+        mouseFiring: true,
+        aim: (x: 3.0, z: 4.0),
+        shootButton: true,
+        shootDirection: (x: 1.0, z: 0.0),
+      );
+      expect(snapshot.aim, (x: 3.0, z: 4.0));
     });
 
     group('walk target', () {
