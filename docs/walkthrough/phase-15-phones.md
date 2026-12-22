@@ -118,3 +118,10 @@ The simulation only exposes facts, and knows nothing about clips:
 - The scene draws `zombies` and `corpses`; with model animations off (`RenderQuality.animateNodes`) it draws only `zombies`, since a corpse that cannot fall would just stand there.
 
 Not checked in the running game: how the lean and the fall look, and whether a cloned zombie keeps all three clips.
+
+### Only the clips in use are attached
+
+flutter_scene samples every clip attached to a model on every frame, including clips at weight 0 (`AnimationPlayer.update` has no shortcut for them). With `walk`, `hit` and `die` all attached, a walking zombie paid for three clips and used one. `ZombieAnimator` now keeps only `walk`, attaches `hit` when a hit starts and removes it when the reaction ends, and on death attaches `die` and removes the rest.
+
+This is not something a T-pose does. The rest pose of a skinned model (a T-pose for the new zombie) is stored once, as the inverse bind matrices, and costs the same per frame whatever the pose. A T-pose helps the authoring: straight, symmetric limbs are easy to weight, to mirror, to pose from and to retarget animations onto. The frame cost comes from draw calls, the number of animated bones, the number of attached clips and the number of zombies.
+
