@@ -152,7 +152,14 @@ The address of the Dart VM service is printed in `adb logcat`; `adb forward` mak
 
 The phone (Android 12) ran at about 30 to 40 fps, fewer the bigger the crowd. The app's main thread was busy about 80% of the time, and it is the thread that animates, prepares every draw call and hands it to the GPU, so **CPU work is a large part of the cost**. The GPU itself was not measured: the thread that was mostly idle (`raster`) says nothing about it. Lowering `maxPixelRatio` to 1.0, with shadows off, changed nothing visible: both held 60 fps, and 50 to 60 with a big crowd. So the number of pixels is not what limits this phone, and 1.5 stays.
 
-Turning the shadows off seems to have mattered much more than the 5% of CPU samples below suggests: that figure leaves out what shadows cost the GPU. The earlier 30 to 40 fps was also measured with the audio position polling still on, so compare by flipping the Shadows switch rather than against that number.
+The shadows were what mattered. Flipping the menu's Shadows switch in the same build, on a OnePlus Nord:
+
+| Shadows | Few zombies | Big crowd |
+| --- | --- | --- |
+| Off | 60 fps | 50 to 60 fps |
+| On | 30 to 40 fps | about 20 fps |
+
+These are readings from the HUD by eye, not a controlled benchmark, but the gap is large. It is much more than the 5% of CPU samples below suggests, because that figure leaves out what shadows cost the GPU. Cheaper shadows not tried yet: a smaller shadow map, or only walls and the player casting them.
 
 Of the sampled time, roughly:
 
