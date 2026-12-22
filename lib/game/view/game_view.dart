@@ -32,7 +32,11 @@ class SceneBindings {
     required this.camera,
     required this.onTick,
     required this.onError,
+    this.shadows = true,
   });
+
+  /// Whether the sun casts shadows, as chosen in the menu.
+  final bool shadows;
 
   /// The game state to draw.
   final Simulation simulation;
@@ -77,6 +81,9 @@ class GameView extends StatefulWidget {
 
 class _GameViewState extends State<GameView> {
   late final GameCubit _cubit;
+
+  /// Read once: the menu, where it changes, is not on screen during a run.
+  late final bool _shadows;
   late final Simulation _simulation;
   late final AppLifecycleListener _lifecycle;
   final _focus = FocusNode(debugLabel: 'game input');
@@ -96,6 +103,7 @@ class _GameViewState extends State<GameView> {
   void initState() {
     super.initState();
     _cubit = context.read<GameCubit>();
+    _shadows = context.read<SettingsCubit>().state.shadows;
     _simulation = Simulation(
       spawner: Spawner(arenaSize: arenaSize),
       walls: arenaWalls,
@@ -220,6 +228,7 @@ class _GameViewState extends State<GameView> {
                                 SceneBindings(
                                   simulation: _simulation,
                                   camera: _camera,
+                                  shadows: _shadows,
                                   onTick: _onTick,
                                   onError: (context, error) =>
                                       const GpuUnavailableView(),

@@ -77,15 +77,15 @@ PerspectiveCamera buildArenaCamera() {
 /// surface receives parallel rays. `direction` is the way the light travels,
 /// here mostly downward and slightly toward +X and +Z, so the side of each
 /// shape facing -X and -Z stays darker. The color is a warm white, and
-/// `castsShadow` makes walls, zombies and the player throw shadows on the
+/// [castsShadow] makes walls, zombies and the player throw shadows on the
 /// ground. Only the first `shadowMaxDistance` units from the camera get
 /// shadows, which covers the whole arena and keeps the shadow map sharp.
-DirectionalLight buildArenaLight() {
+DirectionalLight buildArenaLight({bool castsShadow = true}) {
   return DirectionalLight(
     direction: Vector3(0.4, -1, 0.3),
     color: Vector3(1, 0.9, 0.75),
     intensity: 2.5,
-    castsShadow: true,
+    castsShadow: castsShadow,
     shadowMaxDistance: 70,
   );
 }

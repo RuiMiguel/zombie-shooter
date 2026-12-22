@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,10 +13,16 @@ import '../../helpers/helpers.dart';
 void main() {
   group('GamePage', () {
     late GameCubit cubit;
+    late SceneBindings bindings;
 
     Future<void> pumpPage(WidgetTester tester) async {
       await tester.pumpApp(
-        GamePage(sceneBuilder: (context, bindings) => const Text('fake scene')),
+        GamePage(
+          sceneBuilder: (context, b) {
+            bindings = b;
+            return const Text('fake scene');
+          },
+        ),
       );
       cubit = tester.element(find.byType(MenuView)).read<GameCubit>();
     }
@@ -32,6 +39,33 @@ void main() {
       await tester.pump();
       expect(find.byType(GameView), findsOneWidget);
       expect(find.text('fake scene'), findsOneWidget);
+    });
+
+    testWidgets('phones start without shadows, and can turn them on', (
+      tester,
+    ) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      await pumpPage(tester);
+      await tester.tap(find.text('Start'));
+      await tester.pump();
+      expect(bindings.shadows, isFalse);
+
+      cubit.toMenu();
+      await tester.pump();
+      await tester.tap(find.text('Shadows'));
+      await tester.tap(find.text('Start'));
+      await tester.pump();
+      expect(bindings.shadows, isTrue);
+      debugDefaultTargetPlatformOverride = null;
+    });
+
+    testWidgets('computers start with shadows', (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+      await pumpPage(tester);
+      await tester.tap(find.text('Start'));
+      await tester.pump();
+      expect(bindings.shadows, isTrue);
+      debugDefaultTargetPlatformOverride = null;
     });
 
     testWidgets('death shows game over, and restart builds a new game', (

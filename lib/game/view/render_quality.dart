@@ -9,16 +9,17 @@ class RenderQuality {
     this.maxPixelRatio = 2,
     this.maxFrameRate,
     this.animateNodes = true,
+    this.shadows = true,
   });
 
-  /// The settings for [platform]: phones get a lower pixel ratio. Nothing is
-  /// capped in frame rate, so the HUD shows what the device really manages;
-  /// pass `maxFrameRate: 30` below to bring the cap back.
+  /// The settings for [platform]: phones get a lower pixel ratio and no
+  /// shadows. Nothing is capped in frame rate, so the HUD shows what the
+  /// device really manages; pass `maxFrameRate: 30` below to bring the cap
+  /// back.
   factory forPlatform(TargetPlatform platform) {
     return switch (platform) {
-      TargetPlatform.android ||
-      TargetPlatform.iOS ||
-      TargetPlatform.fuchsia => const RenderQuality(maxPixelRatio: 1.5),
+      TargetPlatform.android || TargetPlatform.iOS || TargetPlatform.fuchsia =>
+        const RenderQuality(maxPixelRatio: 1.5, shadows: false),
       _ => const RenderQuality(),
     };
   }
@@ -37,6 +38,10 @@ class RenderQuality {
   /// zombies on screen switching them off shows how much that costs. Models
   /// then stay in their rest pose.
   final bool animateNodes;
+
+  /// Whether the sun casts shadows. They draw every wall and character a
+  /// second time, into the shadow map.
+  final bool shadows;
 
   /// The pixel ratio to render at on a screen whose own ratio is
   /// [devicePixelRatio].

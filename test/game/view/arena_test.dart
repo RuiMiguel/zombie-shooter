@@ -122,6 +122,10 @@ void main() {
     test('casts shadows', () {
       expect(buildArenaLight().castsShadow, isTrue);
     });
+
+    test('can be told not to cast shadows', () {
+      expect(buildArenaLight(castsShadow: false).castsShadow, isFalse);
+    });
   });
 
   group('buildPlayerLight', () {

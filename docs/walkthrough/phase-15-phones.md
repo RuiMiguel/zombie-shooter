@@ -35,7 +35,7 @@ The camera also leans back from straight down by `arenaCameraTilt` (0.4 radians,
 
 ### `RenderQuality`
 
-`lib/game/view/render_quality.dart` holds two numbers, and `RenderQuality.forPlatform` picks them:
+`lib/game/view/render_quality.dart` holds the settings, and `RenderQuality.forPlatform` picks them:
 
 | Platform | `maxPixelRatio` | `maxFrameRate` |
 | --- | --- | --- |
@@ -79,12 +79,13 @@ The `Hud` takes the counter and shows it as a third line under the score and hea
 - The counter is optional (`Hud(fps: ...)`), so a `Hud` built without one shows only score and health.
 
 Without a frame cap, a good reading is the display's refresh rate (60 on most phones); a lower number is how much the device is struggling.
+- **Shadows.** `RenderQuality.shadows` is false on phones, and it is only the starting value: the menu has a **Shadows** switch (`SettingsCubit`), so a fast phone can turn them on. The choice applies from the next run and is forgotten when the app closes. A shadow draws every wall and character a second time, into the shadow map. In a profile on an Android phone the shadow pass took about 5% of the sampled time, so expect a modest gain. Flip the switch to compare.
 
 ## What to try next
 
 Not done in this phase, in order of how much I would expect them to help if the numbers are still low:
 
-1. A low-quality mode for phones that turns off the sun's shadows and anti-aliasing (`Scene.antiAliasingMode`).
+1. Turning off anti-aliasing on phones (`Scene.antiAliasingMode`).
 2. Fewer nodes: each zombie model is about six parts (legs, arms, jaw, body), so fifty zombies are about three hundred nodes. A lighter model or a lower `Spawner.maxZombies` for phones.
 3. Less per-frame work in the simulation: the separation step does 12 passes over every pair of zombies, and `EntityNodes.sync` rebuilds a set and a list every frame.
 4. `flutter build web --wasm`, which is usually faster than the default build. GitHub Pages cannot send the headers multi-threading needs, so expect a smaller gain.

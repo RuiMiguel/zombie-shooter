@@ -14,6 +14,7 @@ void main() {
         expect(quality.maxPixelRatio, 1.5);
         expect(quality.maxFrameRate, isNull);
         expect(quality.animateNodes, isTrue);
+        expect(quality.shadows, isFalse);
       }
     });
 
@@ -27,6 +28,7 @@ void main() {
         expect(quality.maxPixelRatio, 2);
         expect(quality.maxFrameRate, isNull);
         expect(quality.animateNodes, isTrue);
+        expect(quality.shadows, isTrue);
       }
     });
   });

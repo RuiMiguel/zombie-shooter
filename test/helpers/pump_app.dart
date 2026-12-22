@@ -6,17 +6,32 @@ import 'package:zombie_shooter/l10n/l10n.dart';
 
 extension PumpApp on WidgetTester {
   /// Pumps [widget] inside a localized [MaterialApp], with a [GameCubit]
-  /// above it. Pass [gameCubit] (for example a `MockCubit`) to control state.
-  Future<void> pumpApp(Widget widget, {GameCubit? gameCubit}) {
+  /// and a [SettingsCubit] above it. Pass [gameCubit] (for example a
+  /// `MockCubit`) or [settingsCubit] to control state.
+  Future<void> pumpApp(
+    Widget widget, {
+    GameCubit? gameCubit,
+    SettingsCubit? settingsCubit,
+  }) {
     final app = MaterialApp(
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       home: widget,
     );
     return pumpWidget(
-      gameCubit == null
-          ? BlocProvider(create: (_) => GameCubit(), child: app)
-          : BlocProvider.value(value: gameCubit, child: app),
+      MultiBlocProvider(
+        providers: [
+          if (gameCubit == null)
+            BlocProvider(create: (_) => GameCubit())
+          else
+            BlocProvider.value(value: gameCubit),
+          if (settingsCubit == null)
+            BlocProvider(create: (_) => SettingsCubit(shadows: true))
+          else
+            BlocProvider.value(value: settingsCubit),
+        ],
+        child: app,
+      ),
     );
   }
 }

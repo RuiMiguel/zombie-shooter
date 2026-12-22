@@ -75,5 +75,13 @@
     "gameAreaLabel": "Game area. Move with the keyboard, or tap the ground to walk there.",
     "@gameAreaLabel": {
         "description": "Describes the play area for screen readers"
+    },
+    "shadowsSetting": "Shadows",
+    "@shadowsSetting": {
+        "description": "Menu switch that turns shadows on or off"
+    },
+    "shadowsSettingHint": "May lower the frame rate",
+    "@shadowsSettingHint": {
+        "description": "Explains the cost of the shadows switch"
     }
 }

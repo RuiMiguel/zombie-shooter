@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:zombie_shooter/game/audio/game_audio.dart';
@@ -5,8 +6,10 @@ import 'package:zombie_shooter/game/cubit/cubit.dart';
 import 'package:zombie_shooter/game/view/game_over_view.dart';
 import 'package:zombie_shooter/game/view/game_view.dart';
 import 'package:zombie_shooter/game/view/menu_view.dart';
+import 'package:zombie_shooter/game/view/render_quality.dart';
 
-/// Provides the [GameCubit] and shows the screen for the current status.
+/// Provides the [GameCubit] and [SettingsCubit], and shows the screen for the
+/// current status.
 class GamePage extends StatelessWidget {
   const new({
     required this.sceneBuilder,
@@ -19,8 +22,16 @@ class GamePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (_) => GameCubit(),
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider(create: (_) => GameCubit()),
+        BlocProvider(
+          create: (_) {
+            final quality = RenderQuality.forPlatform(defaultTargetPlatform);
+            return SettingsCubit(shadows: quality.shadows);
+          },
+        ),
+      ],
       child: _Screens(sceneBuilder: sceneBuilder, audio: audio),
     );
   }

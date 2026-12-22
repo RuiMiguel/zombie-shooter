@@ -124,7 +124,9 @@ class _GameSceneState extends State<_GameScene> {
       _setAtmosphere(scene);
       scene
         // A scene can hold one light directly. It lights every lit material.
-        ..directionalLight = buildArenaLight()
+        ..directionalLight = buildArenaLight(
+          castsShadow: widget.bindings.shadows,
+        )
         ..add(_ground())
         ..add(player);
       // Walls never move: build each node once, from the simulation's list.
