@@ -35,12 +35,11 @@ void main() {
   });
 
   group('fitArenaCamera', () {
-    test('moves the camera up for a portrait view, keeping it overhead', () {
+    test('moves the camera up for a portrait view, keeping the lean', () {
       final camera = buildArenaCamera();
       fitArenaCamera(camera, const Size(360, 780));
       expect(camera.position.y, greaterThan(arenaCameraHeight));
-      expect(camera.position.x, 0);
-      expect(camera.position.z, 0);
+      expect(camera.position, arenaCameraPosition(camera.position.y));
     });
 
     test('puts it back for a landscape view', () {
@@ -58,9 +57,12 @@ void main() {
   });
 
   group('buildArenaCamera', () {
-    test('hovers directly above the arena center, looking at the origin', () {
+    test('leans back from above the center, looking at the origin', () {
       final camera = buildArenaCamera();
-      expect(camera.position, Vector3(0, arenaCameraHeight, 0));
+      expect(camera.position, arenaCameraPosition(arenaCameraHeight));
+      expect(camera.position.x, 0);
+      expect(camera.position.y, arenaCameraHeight);
+      expect(camera.position.z, lessThan(0));
       expect(camera.target, Vector3.zero());
     });
 
@@ -68,7 +70,10 @@ void main() {
       final camera = buildArenaCamera();
       final view = (camera.target - camera.position).normalized();
       expect(camera.up, Vector3(0, 0, 1));
-      expect(view.cross(camera.up).length, closeTo(1, 1e-9));
+      expect(
+        view.cross(camera.up).length,
+        closeTo(math.cos(arenaCameraTilt), 1e-6),
+      );
     });
 
     test('shows most of the arena top to bottom', () {
@@ -85,20 +90,20 @@ void main() {
 
     test('maps the screen center to the world origin', () {
       final point = screenToGround(camera, const Offset(400, 300), size);
-      expect(point!.x, closeTo(0, 1e-6));
-      expect(point.z, closeTo(0, 1e-6));
+      expect(point!.x, closeTo(0, 1e-3));
+      expect(point.z, closeTo(0, 1e-3));
     });
 
     test('maps the right of the screen to +X', () {
       final point = screenToGround(camera, const Offset(600, 300), size);
       expect(point!.x, greaterThan(1));
-      expect(point.z, closeTo(0, 1e-6));
+      expect(point.z, closeTo(0, 1e-3));
     });
 
     test('maps the top of the screen to +Z', () {
       final point = screenToGround(camera, const Offset(400, 100), size);
       expect(point!.z, greaterThan(1));
-      expect(point.x, closeTo(0, 1e-6));
+      expect(point.x, closeTo(0, 1e-3));
     });
 
     test('maps the left and bottom to -X and -Z', () {

@@ -29,6 +29,8 @@ Side effects of a higher camera: things are smaller on screen, and the exponenti
 
 `web/index.html` had no viewport tag, so a phone browser may lay the page out at a desktop width and shrink it. It now has `width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover`, and `overscroll-behavior: none`, so dragging the virtual stick down does not trigger Chrome's pull to refresh and reload the game.
 
+The camera also leans back from straight down by `arenaCameraTilt` (0.4 radians, about 23 degrees), so the sides of the characters show. `arenaCameraPosition(height)` gives the position for any height, and both `buildArenaCamera` and `fitArenaCamera` use it. The width rule is measured at the center of the screen; with the lean, the ground along the bottom edge shows about 15% less.
+
 ## 2. Drawing less on a phone
 
 ### `RenderQuality`

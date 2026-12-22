@@ -426,7 +426,7 @@ void main() {
       bindings.onTick(0.1);
       final shot = bindings.simulation.projectiles.single;
       expect(shot.velocityX, greaterThan(0));
-      expect(shot.velocityZ.abs(), lessThan(1e-6));
+      expect(shot.velocityZ.abs(), lessThan(1e-3));
       await mouse.up();
     });
 

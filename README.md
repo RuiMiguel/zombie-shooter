@@ -71,6 +71,7 @@ input devices -> InputSnapshot -> Simulation.step(dt) -> events -> GameCubit -> 
 | 12. Collision rules and models | `feat: collision rules and character models` | Separation, solidity, who pushes whom, a soldier player, a model for every zombie |
 | 13. Sound | `feat: sound` | Shot, hit and music sounds, hit sounds declared by `Hittable`, through `GameAudio` |
 | 14. Phones | `feat: run well on phones` | A camera that fits narrow screens, a lower pixel ratio on phones (frame cap available, off), the frame rate in the HUD |
+| 15. Models and animation | `feat: a new zombie model with a humanoid rig and its own animations` | Skinned models on one skeleton with walk, hit and die, chosen by components |
 
 ### Controls
 

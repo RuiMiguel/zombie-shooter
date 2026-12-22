@@ -12,6 +12,16 @@ import 'package:zombie_shooter/game/simulation/aiming.dart';
 /// narrow screen the camera rises: see [fitArenaCamera].
 const arenaCameraHeight = 30.0;
 
+/// How far the camera leans from straight down, in radians. 0 is top-down; a
+/// larger angle moves it back toward the bottom of the screen and shows more
+/// of the sides of things.
+const arenaCameraTilt = 0.4;
+
+/// Where the camera sits when it is [height] units above the ground, leaning
+/// [arenaCameraTilt] back (toward -Z) while it looks at the center.
+Vector3 arenaCameraPosition(double height) =>
+    Vector3(0, height, -height * math.tan(arenaCameraTilt));
+
 /// The least ground width the camera always shows, in world units. A phone
 /// held upright is narrow, and with a fixed field of view it would show only a
 /// slice of the arena, so the camera rises until this much fits across.
@@ -35,29 +45,27 @@ double arenaCameraHeightFor(double aspectRatio, {required double fovRadiansY}) {
 /// aiming share the camera, so both see the change at once.
 void fitArenaCamera(PerspectiveCamera camera, Size viewSize) {
   if (viewSize.isEmpty) return;
-  camera.position = Vector3(
-    0,
+  camera.position = arenaCameraPosition(
     arenaCameraHeightFor(
       viewSize.width / viewSize.height,
       fovRadiansY: camera.fovRadiansY,
     ),
-    0,
   );
 }
 
-/// The top-down camera.
+/// The camera above the arena, leaning by [arenaCameraTilt].
 ///
 /// A camera needs three things: where it is (`position`), what it looks at
 /// (`target`), and which way is "up" on screen (`up`). The default `up` is +Y,
 /// but a camera looking straight down the Y axis has +Y parallel to its view
 /// direction, so "up on screen" is undefined and the view degenerates. We
-/// choose `up = +Z` instead. Measured on screen, flutter_scene then puts +Z at
-/// the top and +X on the right, so a world position `(x, z)` maps naturally to
-/// screen right and up. (With `up = -Z` the view is rotated 180 degrees and +X
-/// lands on the left.)
+/// choose `up = +Z` instead, which also works when the camera leans. Measured
+/// on screen, flutter_scene then puts +Z at the top and +X on the right, so a
+/// world position `(x, z)` maps naturally to screen right and up. (With
+/// `up = -Z` the view is rotated 180 degrees and +X lands on the left.)
 PerspectiveCamera buildArenaCamera() {
   return PerspectiveCamera(
-    position: Vector3(0, arenaCameraHeight, 0),
+    position: arenaCameraPosition(arenaCameraHeight),
     target: Vector3.zero(),
     up: Vector3(0, 0, 1),
   );
