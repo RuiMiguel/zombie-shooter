@@ -24,21 +24,38 @@ class AudioPlayersGameAudio implements GameAudio {
   final Map<HitSound, AudioPlayer> _hitPlayers = {};
   late final AudioPlayer _music = _musicPlayer();
 
+  /// By default every player takes the audio focus when it starts, and Android
+  /// then stops whoever had it: a shot would silence the music. Mixing with
+  /// others, no player takes the focus from another.
+  static final AudioContext _mixing = AudioContextConfig(
+    focus: AudioContextConfigFocus.mixWithOthers,
+  ).build();
+
+  AudioPlayer _player() {
+    // Nothing shows how far a sound has played, and by default every playing
+    // player asks the platform for its position on every frame.
+    final player = AudioPlayer()..positionUpdater = null;
+    _run(() => player.setAudioContext(_mixing));
+    return player;
+  }
+
   // Effects use low-latency mode so a shot sounds the moment it is fired.
   AudioPlayer _effectPlayer() {
-    final player = AudioPlayer();
+    final player = _player();
     unawaited(player.setPlayerMode(PlayerMode.lowLatency));
+    // Keeps the sound loaded when stopped, ready to play again.
+    _run(() => player.setReleaseMode(ReleaseMode.stop));
     return player;
   }
 
   AudioPlayer _musicPlayer() {
-    final player = AudioPlayer();
+    final player = _player();
     unawaited(player.setReleaseMode(ReleaseMode.loop));
     return player;
   }
 
   @override
-  void shoot() => _play(() => _shot, 'shoot.wav', _shootVolume);
+  void shoot() => _replay(() => _shot, 'shoot.wav', _shootVolume);
 
   @override
   void hit(HitSound sound) {
@@ -48,7 +65,7 @@ class AudioPlayersGameAudio implements GameAudio {
       HitSound.playerHurt => 'hurt.wav',
     };
     // One player per sound, so a bite never cuts off a bullet hit.
-    _play(
+    _replay(
       () => _hitPlayers.putIfAbsent(sound, _effectPlayer),
       file,
       _hitVolume,
@@ -71,6 +88,16 @@ class AudioPlayersGameAudio implements GameAudio {
   // safely too.
   void _play(AudioPlayer Function() player, String file, double volume) {
     _run(() => player().play(AssetSource('audio/$file'), volume: volume));
+  }
+
+  // A low-latency player is never told that its sound ended, so playing it
+  // again only resumes the finished sound. Stopping it first starts over.
+  void _replay(AudioPlayer Function() player, String file, double volume) {
+    _run(() async {
+      final effect = player();
+      await effect.stop();
+      await effect.play(AssetSource('audio/$file'), volume: volume);
+    });
   }
 
   /// Runs [action] without waiting for it, and logs instead of throwing.
