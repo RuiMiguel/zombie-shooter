@@ -47,7 +47,7 @@ The camera also leans back from straight down by `arenaCameraTilt` (0.4 radians,
 
 `scene_factory.dart` passes both to `SceneView`. If a phone handles 60 fps comfortably, raise `maxFrameRate` in `RenderQuality.forPlatform`.
 
-- **Model animations.** `RenderQuality.animateNodes` decides whether the walk cycles stored in the .glb files play. Every animated node is updated each frame, so it is an experiment switch: with it off on phones (as it is now), the zombies stay in their rest pose, and the HUD shows whether many zombies still cost frames. `_zombieNode` skips `clip.play()` and `_animatePlayer` returns early when it is false.
+- **Model animations.** `RenderQuality.animateNodes` decides whether the walk cycles stored in the .glb files play. Every animated node is updated each frame, so it is an experiment switch, on by default. Turned off, the zombies stay in their rest pose, and the HUD shows whether many zombies still cost frames. `_zombieNode` skips `clip.play()` and `_animatePlayer` returns early when it is false.
 
 ## 2b. Skinned models: one mesh, one animation
 
@@ -79,14 +79,14 @@ The `Hud` takes the counter and shows it as a third line under the score and hea
 - The counter is optional (`Hud(fps: ...)`), so a `Hud` built without one shows only score and health.
 
 Without a frame cap, a good reading is the display's refresh rate (60 on most phones); a lower number is how much the device is struggling.
-- **Shadows.** `RenderQuality.shadows` is false on phones, and it is only the starting value: the menu has a **Shadows** switch (`SettingsCubit`), so a fast phone can turn them on. The choice applies from the next run and is forgotten when the app closes. A shadow draws every wall and character a second time, into the shadow map. In a profile on an Android phone the shadow pass took about 5% of the sampled time, so expect a modest gain. Flip the switch to compare.
+- **Shadows.** `RenderQuality.shadows` is false on phones, and it is only the starting value: the menu has a **Shadows** switch (`SettingsCubit`), so a fast phone can turn them on. The choice applies from the next run and is forgotten when the app closes. A shadow draws every wall and character a second time, into the shadow map. In a profile on an Android phone the shadow pass took about 5% of the sampled time, but that leaves out its cost on the GPU (see section 5). Flip the switch to compare.
 
 ## What to try next
 
 Not done in this phase, in order of how much I would expect them to help if the numbers are still low:
 
 1. Turning off anti-aliasing on phones (`Scene.antiAliasingMode`).
-2. Fewer nodes: each zombie model is about six parts (legs, arms, jaw, body), so fifty zombies are about three hundred nodes. A lighter model or a lower `Spawner.maxZombies` for phones.
+2. Fewer zombies or bones: each zombie is one skinned mesh, but its 19 bones are animated every frame. A lower `Spawner.maxZombies` for phones, or a simpler skeleton.
 3. Less per-frame work in the simulation: the separation step does 12 passes over every pair of zombies, and `EntityNodes.sync` rebuilds a set and a list every frame.
 4. `flutter build web --wasm`, which is usually faster than the default build. GitHub Pages cannot send the headers multi-threading needs, so expect a smaller gain.
 
@@ -100,8 +100,7 @@ Not done in this phase, in order of how much I would expect them to help if the 
 
 ## Not verified
 
-None of this has run on a phone. The tests check the numbers and the wiring, and the release build compiles. Not checked: how much the pixel ratio and frame cap help, whether 20 units across is the right amount of arena for a phone, whether the fog looks too dark at the higher camera, and whether the stick and the overlays sit well in portrait with the phone's notch and gesture bar.
-
+The game has since run on one Android phone (see section 5). Not checked: whether 20 units across is the right amount of arena for a phone, whether the fog looks too dark at the higher camera, whether the stick and the overlays sit well around the notch and gesture bar, how much the pixel ratio and the shadows switch help, and iOS.
 
 ## 4. Animations chosen by components: walk, hit, die
 
@@ -128,3 +127,46 @@ flutter_scene samples every clip attached to a model on every frame, including c
 
 This is not something a T-pose does. The rest pose of a skinned model (a T-pose for the new zombie) is stored once, as the inverse bind matrices, and costs the same per frame whatever the pose. A T-pose helps the authoring: straight, symmetric limbs are easy to weight, to mirror, to pose from and to retarget animations onto. The frame cost comes from draw calls, the number of animated bones, the number of attached clips and the number of zombies.
 
+## 5. On an Android phone: what running it showed
+
+### Building for it
+
+Flutter 3.50 refused the project's Android tools. It needs at least Gradle 9.3.1, Android Gradle Plugin 9.1.1 and Kotlin 2.4.10. The project uses Gradle 9.6.0 with the other two at those minimums, and `android/app/build.gradle.kts` changed with them: `kotlinOptions` became `kotlin { compilerOptions { ... } }`, and the ProGuard file is now `proguard-android-optimize.txt`. Flutter already warns that plugin versions below 9.3.1 and Kotlin below 2.4.20 will be dropped.
+
+Measure with a **profile** build: a debug build is much slower, and a release build needs the signing keystore.
+
+```sh
+flutter build apk --profile --flavor production -t lib/main_production.dart --target-platform android-arm64
+adb install -r build/app/outputs/flutter-apk/app-production-profile.apk
+```
+
+To record a CPU profile of an installed build, start it with the profiler on, or `getCpuSamples` answers "Profiler is disabled":
+
+```sh
+adb shell am start -n com.verygood.ventures.zombie_shooter/.MainActivity --ez enable-dart-profiling true
+```
+
+The address of the Dart VM service is printed in `adb logcat`; `adb forward` makes it reachable from the computer.
+
+### What the profile said
+
+The phone (Android 12) ran at about 30 to 40 fps, fewer the bigger the crowd. The app's main thread was busy about 80% of the time, and it is the thread that animates, prepares every draw call and hands it to the GPU, so **CPU work is a large part of the cost**. The GPU itself was not measured: the thread that was mostly idle (`raster`) says nothing about it. Lowering `maxPixelRatio` to 1.0, with shadows off, changed nothing visible: both held 60 fps, and 50 to 60 with a big crowd. So the number of pixels is not what limits this phone, and 1.5 stays.
+
+Turning the shadows off seems to have mattered much more than the 5% of CPU samples below suggests: that figure leaves out what shadows cost the GPU. The earlier 30 to 40 fps was also measured with the audio position polling still on, so compare by flipping the Shadows switch rather than against that number.
+
+Of the sampled time, roughly:
+
+| Work | Share |
+| --- | --- |
+| Drawing the 3D scene (includes the shadows) | 31% |
+| Handling touches | 13% |
+| Advancing the scene before drawing (includes animation) | 9% |
+| Animating the models | 6% |
+| Shadow pass alone | 5% |
+
+The rows overlap, so they do not add up. This was measured with shadows on and before the audio position polling was removed.
+
+### Two false alarms
+
+- **"Freezes" of up to a second** came about every 19 seconds: that was the script recording the profile, which pauses the app while it collects. Check for a stutter again with nothing attached before believing it.
+- **"A memory leak"**: the Dart heap climbed from 18 MB to 159 MB in two minutes. Asking for the allocation profile with `gc=true`, which cleans up first, showed it flat at about 15 MB. It was garbage not yet collected, not a leak.

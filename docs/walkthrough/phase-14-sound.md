@@ -81,6 +81,15 @@ await bootstrap(() => App(audio: AudioPlayersGameAudio()));
 
 On the web a browser blocks sound until the user has tapped or clicked something. The music starts when a run starts, which is right after the player presses Start, so it counts.
 
+### Two things that only showed on an Android phone
+
+The tests and the build passed, and both of these were still broken:
+
+- **A shot silenced the music.** By default every player asks Android for the *audio focus* when it starts, and Android stops whoever had it. All players now use `AudioContextConfigFocus.mixWithOthers`, so none takes it from another.
+- **Effects stopped sounding.** A `lowLatency` player is backed by Android's `SoundPool`, which never reports that a sound ended. Playing again only "resumed" the finished sound. Each effect is now stopped, then played, with `ReleaseMode.stop` so the sound stays loaded in between.
+
+A smaller one came out of profiling: by default every playing player asks the platform for its position on every frame. Nothing here shows a position, so `positionUpdater` is set to null.
+
 ## 4. Where the view calls it
 
 All in `game_view.dart`:
@@ -106,4 +115,4 @@ All in `game_view.dart`:
 
 ## Not verified
 
-Nothing has been heard. The tests check that the right calls are made; only the build was run (the web build bundles the three files and compiles the plugin). Not checked: how the sounds sound (the two new hit sounds were made like the others and not listened to), whether the music is pleasant for more than a minute, the volume balance, the macOS, iOS and Android builds with the plugin, latency of the shot on the web, and whether the browser's autoplay rule lets the music start. The first thing to try is to run the game and adjust the three volume constants.
+Shots and music were checked by ear on one Android phone. Not checked: the two hit sounds on their own, whether the music is pleasant for more than a minute, the volume balance, macOS and iOS, latency of the shot on the web, and whether the browser's autoplay rule lets the music start.
